@@ -9,6 +9,7 @@
     "facebookMediaType": "VIDEO",
     "autoPublishApprovedBy": "Page owner, 2026-11-07"
   },
+  "scheduler": { "dailyTriggerId": "trig_01QxqG3MVNYvbUv4dBnh3SrF", "productionTime": "02:41 America/New_York" },
   "voice": { "provider": "ElevenLabs", "voiceId": "Ybl2rQl8xw5yygQNwMmk", "name": "Chris - Calm Instructor", "model": "eleven_v4" },
   "aiStills": { "primary": "ElevenLabs", "model": "bytedance-seedream-5-pro", "switchTo": "Higgsfield when its balance is above 0" },
   "days": [

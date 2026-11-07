@@ -21,12 +21,15 @@ The plan and the reasons behind it are in `../docs/facebook-video-plan.md`.
 
 ### 1. Set up
 
-1. Call `get_session` with no arguments and note your `session_id`.
-2. Read `videos/manifest.json` and pick the entry whose `date` is today in `America/New_York`.
+1. Check that the connector tools are present: use ToolSearch for `select:mcp__ElevenLabs__creative_generate_speech,mcp__CP_Posting__upload_video`.
+   If either is missing, record `status=failed notes="connectors missing on scheduled task"` in the ledger, push, and stop.
+   Do nothing else, because without them the video cannot be voiced or published.
+2. Call `get_session` with no arguments and note your `session_id`.
+3. Read `videos/manifest.json` and pick the entry whose `date` is today in `America/New_York`.
    If none matches, or its status is `posted`, stop and report that there was nothing to do.
-3. Record the previous day's final usage: read its `session_id` from `usage/ledger.csv`, call `get_session` with it, and write the final `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens` and `cost_usd` with `npm run ledger -- day=NN ...`.
-4. Write today's start row: `npm run ledger -- day=NN date=... topic="..." session_id=... model=... status=started`.
-5. Run `npm ci` and `npm test`.
+4. Record the previous day's final usage: read its `session_id` from `usage/ledger.csv`, call `get_session` with it, and write the final `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens` and `cost_usd` with `npm run ledger -- day=NN ...`.
+5. Write today's start row: `npm run ledger -- day=NN date=... topic="..." session_id=... model=... status=started`.
+6. Run `npm ci` and `npm test`.
 
 ### 2. Research
 
@@ -98,5 +101,5 @@ All images go in `videos/dayNN/assets/`.
 3. Commit only `videos/dayNN/` (script, facts, timing, assets, voiceover) and the ledger and manifest changes, with a message like `Day NN: <topic>`.
    Do not commit `out/`.
    Then push to `claude/facebook-video-content-plan-zfuds8`, rebasing on the remote branch first.
-4. On Day 10, also disable the daily scheduled task with `update_trigger` (`enabled: false`) so it does not fire again next November.
+4. On Day 10, also disable the daily scheduled task (`scheduler.dailyTriggerId` in the manifest) with `update_trigger` (`enabled: false`) so it does not fire again next November.
 5. Finish with a summary of 5 lines or fewer: topic, status, post time, cost (tokens, USD, credits) and any problem.
