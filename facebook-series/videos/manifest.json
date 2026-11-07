@@ -1,0 +1,26 @@
+{
+  "series": "Wired That Way - US explainer series",
+  "timezone": "America/New_York",
+  "postTime": "10:00",
+  "publish": {
+    "uploadPostUser": "Shorts",
+    "facebookPageId": "1257317190807401",
+    "facebookPageName": "Wired That Way",
+    "facebookMediaType": "VIDEO",
+    "autoPublishApprovedBy": "Page owner, 2026-11-07"
+  },
+  "voice": { "provider": "ElevenLabs", "voiceId": "Ybl2rQl8xw5yygQNwMmk", "name": "Chris - Calm Instructor", "model": "eleven_v4" },
+  "aiStills": { "primary": "ElevenLabs", "model": "bytedance-seedream-5-pro", "switchTo": "Higgsfield when its balance is above 0" },
+  "days": [
+    { "day": "01", "date": "2026-11-09", "topic": "Why Did Americans Just Vote the Way They Did?", "angle": "Non-partisan explainer of the 2026 midterm results: turnout, what changed in Congress and governors' races, and the issues voters cited in exit polls. Real photos and official results only.", "status": "pending" },
+    { "day": "02", "date": "2026-11-10", "topic": "Medicare Explained: What Every American Over 60 Should Know", "angle": "Parts A, B, C and D in plain English, the 2027 premium and deductible figures, and the open enrollment deadline of December 7.", "status": "pending" },
+    { "day": "03", "date": "2026-11-11", "topic": "Social Security 2027: How Much More Will Americans Receive?", "angle": "The 2027 cost-of-living adjustment, what it means for an average monthly check in dollars, when it starts, and how the Medicare Part B premium offsets it.", "status": "pending" },
+    { "day": "04", "date": "2026-11-12", "topic": "How to Recognise the Latest Scams Targeting American Seniors", "angle": "The most reported scams from current FTC and FBI data, the warning signs of each, and exactly what to do and who to call.", "status": "pending" },
+    { "day": "05", "date": "2026-11-13", "topic": "Why Is the US Stock Market Moving? Explained in 3 Minutes", "angle": "This week's market moves and the two or three real drivers behind them, and what it means for a retirement account. No investment advice.", "status": "pending" },
+    { "day": "06", "date": "2026-11-14", "topic": "The Retirement Mistake That Could Cost You Thousands", "angle": "Missing a required minimum distribution and the penalty, plus the other common costly mistakes, with the December 31 deadline.", "status": "pending" },
+    { "day": "07", "date": "2026-11-15", "topic": "What to Do When a Tornado or Winter Storm Warning Hits", "angle": "Watch versus warning, where to shelter, what to keep ready, and winter storm safety for this time of year. NOAA and NWS imagery.", "status": "pending" },
+    { "day": "08", "date": "2026-11-16", "topic": "2027 Tax Changes for Americans Over 65", "angle": "The 2027 standard deduction including the extra amount for age 65+, the new brackets, and what changes on next year's return.", "status": "pending" },
+    { "day": "09", "date": "2026-11-17", "topic": "Required Minimum Distributions: The December 31 Deadline Explained", "angle": "Who must take an RMD, how the amount is worked out with a simple example, the penalty, and how to avoid it.", "status": "pending" },
+    { "day": "10", "date": "2026-11-18", "topic": "How to Cut Your Winter Heating Bill (and Get Help Paying It)", "angle": "Practical savings with real numbers, plus LIHEAP and utility assistance programs and how to apply.", "status": "pending" }
+  ]
+}

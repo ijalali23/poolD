@@ -1,0 +1,11 @@
+{
+  "title": "Template test (never published)",
+  "scenes": [
+    { "type": "title", "heading": "Template test: every scene type", "sub": "Sample data only", "image": "assets/capitol.jpg", "credit": "Photo: Martin Falbisoner, CC BY-SA 3.0", "narration": "This is a test of the Wired That Way video template. It shows every scene type once." },
+    { "type": "photo", "heading": "Photos move with real depth", "image": "assets/capitol.jpg", "credit": "Photo: Martin Falbisoner, CC BY-SA 3.0", "narration": "Real photographs get a slow camera move with perspective, so a still image feels three dimensional on a phone screen." },
+    { "type": "stat", "value": 1234.5, "decimals": 1, "prefix": "$", "label": "A big number counts up so it is easy to read", "source": "Sample data", "narration": "Key numbers count up in large type, with the source shown in the corner so viewers can trust it." },
+    { "type": "bars3d", "heading": "Sample values by year", "bars": [ { "label": "2023", "value": 3.2 }, { "label": "2024", "value": 2.5 }, { "label": "2025", "value": 2.8 }, { "label": "2026", "value": 2.6 } ], "suffix": "%", "decimals": 1, "source": "Sample data", "narration": "Comparisons use a real three dimensional bar chart. The camera slowly orbits while the bars grow, and the latest year is highlighted." },
+    { "type": "list", "heading": "Three things to check", "items": [ "Captions are large and easy to read", "Nothing is cut off at the edges", "Every number shows its source" ], "narration": "Lists reveal one item at a time. Captions are large and easy to read. Nothing is cut off at the edges. Every number shows its source." },
+    { "type": "outro", "heading": "Follow Wired That Way", "sub": "A plain-English explainer every day", "narration": "Follow Wired That Way for a plain English explainer every day." }
+  ]
+}

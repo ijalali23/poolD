@@ -1,7 +1,8 @@
 # Facebook Video Series - 10-Day Execution Plan
 
-Status: draft, awaiting approval of the open decisions at the end.
+Status: approved and scheduled.
 Last updated: 2026-11-07.
+The template, scripts and daily procedure live in `facebook-series/` (see `facebook-series/RUNBOOK.md`).
 
 ## Goal
 
@@ -20,13 +21,12 @@ Every video gets a recorded token and credit cost so we can drive cost per video
 
 ## Schedule
 
-Today is Saturday 2026-11-07.
-Day 0 builds the reusable template; Days 1-10 each produce one video.
+Day 0 (the reusable template) was built and test-rendered on 2026-11-07; Days 1-10 each produce one video.
 Topics are ordered so the most time-sensitive ones go first.
 
 | Day | Date | Topic | Why this slot |
 | --- | --- | --- | --- |
-| 0 | Sun Nov 8 | Build template, brand kit, voice, pipeline | One-time setup, logged separately |
+| 0 | Sat Nov 7 | Build template, brand kit, voice, pipeline | Done, logged separately |
 | 1 | Mon Nov 9 | Why Did Americans Just Vote the Way They Did? | Midterms were Nov 3, interest fades fast |
 | 2 | Tue Nov 10 | Medicare Explained: What Every American Over 60 Should Know | Open enrollment ends Dec 7 |
 | 3 | Wed Nov 11 | Social Security 2027: How Much More Will Americans Receive? | 2027 COLA was announced in October |
@@ -34,9 +34,9 @@ Topics are ordered so the most time-sensitive ones go first.
 | 5 | Fri Nov 13 | Why Is the US Stock Market Moving? Explained in 3 Minutes | Uses that week's real market data |
 | 6 | Sat Nov 14 | The Retirement Mistake That Could Cost You Thousands | Ties to the Dec 31 RMD deadline |
 | 7 | Sun Nov 15 | What to Do When a Tornado (or Winter Storm) Warning Hits | November is off-season for tornadoes, so add winter storms |
-| 8 | Mon Nov 16 | TBD (proposal: 2027 standard deduction and tax brackets for over-65s) | Your list has 7 of 10 |
-| 9 | Tue Nov 17 | TBD (proposal: RMDs - the Dec 31 deadline explained) | |
-| 10 | Wed Nov 18 | TBD (proposal: cutting winter heating bills, including LIHEAP help) | |
+| 8 | Mon Nov 16 | 2027 Tax Changes for Americans Over 65 | Approved proposal |
+| 9 | Tue Nov 17 | Required Minimum Distributions: The December 31 Deadline Explained | Approved proposal |
+| 10 | Wed Nov 18 | How to Cut Your Winter Heating Bill (and Get Help Paying It) | Approved proposal |
 
 ## Format
 
@@ -53,7 +53,8 @@ The approach that reads as real on a phone screen is:
 
 1. Real photos first: public-domain US government imagery (NOAA, NWS, SSA, CMS, Library of Congress) and Wikimedia Commons with compatible licenses.
 2. AI stills only where no real photo exists, generated photoreal and never depicting real, identifiable people.
-3. Each still gets a depth map, and Remotion moves a camera through it (2.5D parallax), which gives a convincing 3D feel.
+   ElevenLabs (Seedream 5 Pro) generates them until Higgsfield has credits again, and each run checks the Higgsfield balance and switches automatically.
+3. Each still gets a slow perspective camera move in Remotion, which gives a convincing 3D feel.
 4. True 3D in Remotion (`@remotion/three`) only for objects and data: coins, a Social Security card, a 3D bar chart, a US map with extruded states.
 5. AI-generated imagery is labelled in the post per Meta's AI content policy.
 
@@ -68,14 +69,14 @@ Each daily run does the same fixed steps, with no exploration:
 3. Assets: photos fetched and AI stills generated only for scenes that need them.
 4. Voiceover: one ElevenLabs generation with a fixed voice chosen on Day 0.
 5. Render: `npm run render -- --day NN` using the Day 0 template, so no new Remotion code is written per day.
-6. QA: extract frames at fixed timestamps and check captions, safe areas, spelling and numbers.
-7. Publish: upload to the Facebook Page and schedule for the posting slot.
+6. QA: `npm run qa -- --day NN` extracts one frame per scene and checks duration and loudness, then the run reviews the frames.
+7. Publish: upload to the "Wired That Way" Page and schedule for 10:00 AM Eastern, automatically, as approved.
 8. Log: append usage to `usage/ledger.csv`.
 
 ## Scheduler
 
 - One scheduled task per day, each starting a fresh cloud session, so no single session grows large and expensive.
-- Production starts at about 2:40 AM Eastern, well before the posting slot, so a failed run can be retried the same day.
+- Production starts at 2:41 AM Eastern, well before the posting slot, so a failed run can be retried the same day.
 - The video is scheduled to go live at 10:00 AM Eastern (7:00 AM Pacific), when older US users are most active on Facebook.
 - The schedule reads from `videos/manifest.json`, so changing a topic or date is a one-line edit, not a new task.
 - If a run fails, it posts nothing and reports the failure instead of publishing a half-finished video.
@@ -92,7 +93,8 @@ Every run records one row in `usage/ledger.csv`:
 | ElevenLabs and Higgsfield credits used | account balance before and after the run |
 | render time, video length | render step |
 
-A session cannot read its own final total while it is running, so each run first records the previous day's totals, and a final check after Day 10 closes the ledger.
+Each run reads its own totals from the session API before it finishes, and the next run overwrites them with the final numbers.
+A one-off close-out run on Nov 19 records Day 10's final totals and summarises the series.
 Day 0 setup is logged as its own row so it is not hidden inside Day 1.
 
 ## How we reduce usage
@@ -104,15 +106,10 @@ Day 0 setup is logged as its own row so it is not hidden inside Day 1.
 - Reuse assets across videos: logo, intro, outro, lower thirds, the voice, background plates.
 - Review the ledger after Days 3 and 6 and cut whichever step costs the most.
 
-## Blockers found while planning
+## Decisions
 
-- Higgsfield shows 0 credits, so AI stills there need a top-up, or we use ElevenLabs image generation instead.
-- Two Facebook Pages are connected (Wired That Way and Wired Desi), and we need to know which one has the 45-66+ US audience.
-- The topic list has 7 of the 10 videos, and the tornado title was cut off.
-
-## Open decisions
-
-1. Which Facebook Page to post to.
-2. Auto-publish each day, or render and wait for your approval before it goes live.
-3. Confirm or replace the three proposed topics for Days 8-10.
-4. Top up Higgsfield, or use ElevenLabs for AI stills.
+- Page: Wired That Way (not Wired Desi).
+- Publishing: automatic, no manual approval step.
+- Days 8-10: the proposed topics.
+- AI stills: ElevenLabs now, Higgsfield once its credits are back.
+- Voice: ElevenLabs "Chris - Calm Instructor", a warm, middle-aged American male voice.
