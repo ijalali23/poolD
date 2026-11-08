@@ -8,25 +8,8 @@ import type {
   StatScene,
   TitleScene,
 } from "../types";
-import {
-  AccentBar,
-  Backdrop,
-  Content,
-  Heading,
-  PlainBackdrop,
-  SmallPrint,
-  useEnter,
-} from "../ui";
-
-const Credit: React.FC<{ credit?: string; aiGenerated?: boolean }> = ({
-  credit,
-  aiGenerated,
-}) => {
-  const text = [credit, aiGenerated ? "AI-generated image" : null]
-    .filter(Boolean)
-    .join(" · ");
-  return text ? <SmallPrint>{text}</SmallPrint> : null;
-};
+import { impactScale } from "../shots";
+import { AccentBar, Content, Heading, PlainBackdrop, SceneBackground, StyleContext, useEnter } from "../ui";
 
 export const Title: React.FC<{ scene: TitleScene; seed: number }> = ({
   scene,
@@ -35,8 +18,7 @@ export const Title: React.FC<{ scene: TitleScene; seed: number }> = ({
   const sub = useEnter(12);
   return (
     <AbsoluteFill>
-      {scene.image ? <Backdrop image={scene.image} seed={seed} dim={0.55} /> : <PlainBackdrop />}
-      <Credit credit={scene.credit} />
+      <SceneBackground image={scene.image} credit={scene.credit} shots={scene.shots} seed={seed} dim={0.55} />
       <Content top={330}>
         <AccentBar />
         <Heading size={96}>{scene.heading}</Heading>
@@ -64,8 +46,14 @@ export const Photo: React.FC<{ scene: PhotoScene; seed: number }> = ({
   seed,
 }) => (
   <AbsoluteFill>
-    <Backdrop image={scene.image} seed={seed} dim={scene.heading ? 0.45 : 0.2} />
-    <Credit credit={scene.credit} aiGenerated={scene.aiGenerated} />
+    <SceneBackground
+      image={scene.image}
+      credit={scene.credit}
+      aiGenerated={scene.aiGenerated}
+      shots={scene.shots}
+      seed={seed}
+      dim={scene.heading ? 0.45 : 0.2}
+    />
     {scene.heading ? (
       <Content top={300}>
         <AccentBar />
@@ -94,10 +82,18 @@ export const Stat: React.FC<{ scene: StatScene; seed: number }> = ({
     easing: (t) => 1 - Math.pow(1 - t, 3),
   });
   const label = useEnter(18);
+  const style = React.useContext(StyleContext);
+  const countEnd = 6 + Math.round(fps * 1.4);
+  const punch = style === "v2" ? impactScale(Math.max(frame - countEnd, 0), fps) : 1;
   return (
     <AbsoluteFill>
-      {scene.image ? <Backdrop image={scene.image} seed={seed} dim={0.7} /> : <PlainBackdrop />}
-      {scene.source ? <SmallPrint>Source: {scene.source}</SmallPrint> : null}
+      <SceneBackground
+        image={scene.image}
+        shots={scene.shots}
+        seed={seed}
+        dim={0.7}
+        extraCredit={scene.source ? `Source: ${scene.source}` : undefined}
+      />
       <Content top={330}>
         <AccentBar />
         <div
@@ -109,6 +105,8 @@ export const Stat: React.FC<{ scene: StatScene; seed: number }> = ({
             color: theme.amber,
             letterSpacing: -4,
             fontVariantNumeric: "tabular-nums",
+            transform: `scale(${punch})`,
+            transformOrigin: "0% 50%",
           }}
         >
           {scene.prefix ?? ""}
@@ -194,7 +192,7 @@ export const List: React.FC<{ scene: ListScene; seed: number }> = ({
   const step = (durationInFrames * 0.7) / Math.max(scene.items.length, 1);
   return (
     <AbsoluteFill>
-      {scene.image ? <Backdrop image={scene.image} seed={seed} dim={0.75} /> : <PlainBackdrop />}
+      <SceneBackground image={scene.image} shots={scene.shots} seed={seed} dim={0.75} />
       <Content top={240}>
         <AccentBar />
         <Heading size={68}>{scene.heading}</Heading>

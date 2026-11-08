@@ -10,13 +10,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const dayArg = args[args.indexOf("--day") + 1];
 const day = `day${String(dayArg).padStart(2, "0")}`;
-const video = path.join(root, "out", `${day}${args.includes("--preview") ? "-preview" : ""}.mp4`);
+const styleSuffix = args.includes("--style") ? `-${args[args.indexOf("--style") + 1]}` : "";
+const video = path.join(root, "out", `${day}${args.includes("--preview") ? "-preview" : ""}${styleSuffix}.mp4`);
 if (!existsSync(video)) {
   console.error(`Missing ${video}. Render it first.`);
   process.exit(1);
 }
 const timing = JSON.parse(readFileSync(path.join(root, "videos", day, "timing.json"), "utf8"));
-const framesDir = path.join(root, "out", `${day}-qa`);
+const framesDir = path.join(root, "out", `${day}${styleSuffix}-qa`);
 mkdirSync(framesDir, { recursive: true });
 
 const problems = [];

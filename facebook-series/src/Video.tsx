@@ -1,10 +1,11 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Bars3d } from "./scenes/Bars3d";
 import { List, Outro, Photo, Stat, Title } from "./scenes/Basic";
 import { theme } from "./theme";
 import type { CaptionCue, Scene, VideoProps } from "./types";
-import { BrandBadge } from "./ui";
+import { SCENE_TRANSITION_FRAMES, transitionFor, type TransitionKind } from "./shots";
+import { BrandBadge, StyleContext } from "./ui";
 
 const SceneView: React.FC<{ scene: Scene; seed: number }> = ({ scene, seed }) => {
   switch (scene.type) {
@@ -57,20 +58,52 @@ const Captions: React.FC<{ cues: CaptionCue[] }> = ({ cues }) => {
   );
 };
 
-export const Video: React.FC<VideoProps> = ({ scenes, captions, audio }) => (
-  <AbsoluteFill style={{ backgroundColor: theme.navyDeep }}>
-    {scenes.map((timed, i) => (
-      <Sequence
-        key={i}
-        from={timed.startFrame}
-        durationInFrames={timed.durationInFrames}
-        premountFor={30}
-      >
-        <SceneView scene={timed.scene} seed={i} />
-      </Sequence>
-    ))}
-    <BrandBadge />
-    <Captions cues={captions} />
-    {audio ? <Audio src={/^https?:\/\//.test(audio) ? audio : staticFile(audio)} /> : null}
-  </AbsoluteFill>
-);
+// v2: the incoming scene animates in over the outgoing one, centred on the
+// cut point, so scene timing (and voiceover sync) is unchanged.
+// "fade" dips through the background colour so two headings never overlap.
+const EnterTransition: React.FC<{ kind: TransitionKind; children: React.ReactNode }> = ({ kind, children }) => {
+  const frame = useCurrentFrame();
+  const p = interpolate(frame, [0, SCENE_TRANSITION_FRAMES], [0, 1], {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateRight: "clamp",
+  });
+  if (kind === "slide") {
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", transform: `translateX(${(1 - p) * 100}%)` }}>{children}</AbsoluteFill>
+    );
+  }
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <AbsoluteFill style={{ backgroundColor: theme.navyDeep, opacity: interpolate(p, [0, 0.5], [0, 1], { extrapolateRight: "clamp" }) }} />
+      <AbsoluteFill style={{ opacity: interpolate(p, [0.5, 1], [0, 1], { extrapolateLeft: "clamp" }) }}>{children}</AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+export const Video: React.FC<VideoProps> = ({ style, scenes, captions, audio }) => {
+  const half = style === "v2" ? Math.floor(SCENE_TRANSITION_FRAMES / 2) : 0;
+  return (
+    <StyleContext.Provider value={style}>
+      <AbsoluteFill style={{ backgroundColor: theme.navyDeep }}>
+        {scenes.map((timed, i) => {
+          const lead = i > 0 ? half : 0;
+          const trail = i < scenes.length - 1 ? SCENE_TRANSITION_FRAMES - half : 0;
+          const view = <SceneView scene={timed.scene} seed={i} />;
+          return (
+            <Sequence
+              key={i}
+              from={timed.startFrame - lead}
+              durationInFrames={timed.durationInFrames + lead + (style === "v2" ? trail : 0)}
+              premountFor={30}
+            >
+              {style === "v2" && i > 0 ? <EnterTransition kind={transitionFor(i)}>{view}</EnterTransition> : view}
+            </Sequence>
+          );
+        })}
+        <BrandBadge />
+        <Captions cues={captions} />
+        {audio ? <Audio src={/^https?:\/\//.test(audio) ? audio : staticFile(audio)} /> : null}
+      </AbsoluteFill>
+    </StyleContext.Provider>
+  );
+};

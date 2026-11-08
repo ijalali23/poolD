@@ -25,6 +25,7 @@ export const COLUMNS = [
   "post_request_id",
   "status",
   "notes",
+  "style",
 ];
 
 const csvCell = (value) => {

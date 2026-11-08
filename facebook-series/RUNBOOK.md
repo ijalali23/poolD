@@ -40,15 +40,41 @@ Write `videos/dayNN/facts.json` as a list of `{ "claim", "value", "source", "url
 ### 3. Script
 
 Write `videos/dayNN/script.json` in the same shape as `videos/day00/script.json`.
+Do not set a `style` field: the render takes it from the manifest, so one edit there switches every remaining day.
+
+Structure:
 
 - 7 to 10 scenes and 330 to 420 words of narration in total (about 2.5 minutes).
-- Scene 1 is a `title` scene, and its narration states the hook and promises the answer.
+- Scene 1 is a `title` scene, and its narration states the hook and promises the answer within 3 seconds.
 - The direct answer to the title comes within the first 20 seconds.
 - Use `stat` for the one key number, `bars3d` for any comparison over time, and `list` for steps or warning signs.
 - End with an `outro` scene: heading "Follow Wired That Way", sub "A plain-English explainer every day".
-- Write narration for the ear: short sentences, plain words, numbers written as they are spoken ("two point eight percent").
-  Each scene's narration must end at the end of a sentence.
-- Add a `post` object: `title` (under 100 characters), `description` (3-5 short lines plus the sources, and "Some images are AI-generated." when true) and `firstComment` (the full source list with links).
+
+Curiosity loop: every scene's last sentence opens the question the next scene answers, so viewers keep watching.
+Pick the formula that fits the topic:
+
+- Myth-buster: state the common belief, ask "but is that true?", explain the mechanism, then the real answer.
+  Example: "You have probably heard Social Security is running out of money. Is that actually true?"
+- Hidden cost: "Most people make this mistake without knowing it. It can cost thousands. Here is how it happens."
+- What happens next: "Your 2027 check is going up. But one deduction comes out first. So how much do you really keep?"
+
+Keep it calm and factual.
+The hook creates curiosity, never fear, and never promises something the video does not deliver.
+
+Writing for the ear: short sentences, plain words, numbers written as they are spoken ("two point eight percent").
+Each scene's narration must end at the end of a sentence.
+
+Shots (style v2): a scene with a photo cuts to a new shot about every 5 seconds.
+Give each photo scene a `shots` list instead of a single `image`:
+
+- Use 2-3 different photos per scene where good ones exist; one photo is also fine, because it is reused as a wide shot and then a close-up.
+- `focus` is the point of interest as `[x%, y%]` of the image (for example a face, a sign or a document), which close-ups zoom towards.
+- `move` is optional (`push_in`, `pull_out`, `pan_left`, `pan_right`, `tilt_up`, `tilt_down`, `static`); leave it out to let the template vary moves.
+- Set `impact: true` on the shot that lands the key fact, for a short punch-in zoom.
+  Use it at most twice per video.
+- Each shot carries its own `credit` and `aiGenerated`.
+
+Add a `post` object: `title` (under 100 characters), `description` (3-5 short lines plus the sources, and "Some images are AI-generated." when true) and `firstComment` (the full source list with links).
 
 ### 4. Images
 
@@ -61,8 +87,14 @@ All images go in `videos/dayNN/assets/`.
      If credits are above 0, use Higgsfield `generate_image` for stills from now on and update `aiStills.primary` in the manifest.
    - Otherwise call ElevenLabs `creative_generate_image` with `model_id: "bytedance-seedream-5-pro"` and `generations_count: 1`.
      Run it once with `estimate_only: true` first and record the credits.
-   - Prompt for documentary photorealism: "photorealistic documentary photograph, natural light, 35mm, shallow depth of field, vertical 4:5 composition" plus the subject.
-     No text in the image and no identifiable real people.
+   - Write every prompt in five parts, in this order:
+     1. Subject and action: what is in frame and what is happening, concretely (for example "a retired couple's hands sorting printed Medicare letters on a kitchen table").
+     2. Setting anchor: the American place and season, so images in one video feel like one world (for example "suburban Ohio kitchen, late autumn").
+     3. Style: "photorealistic documentary photograph, natural colour, real textures".
+     4. Lighting and camera: "soft window light, 35mm lens, eye level, shallow depth of field, vertical 4:5 composition, subject in the upper two thirds".
+     5. Background and atmosphere: what sits behind the subject and the mood ("calm, uncluttered, warm").
+   - End every prompt with: "Avoid: text, letters, logos, watermarks, recognisable real people, celebrities, politicians, distorted hands, extra fingers, cartoon, illustration, 3D render, CGI look, oversaturated colours."
+   - Prefer hands, objects, places and people seen from behind or at a distance over close-up faces, which look artificial most often.
    - Poll `creative_get_flow_run_status`, then download the result URL with `curl -sSL -o`.
 3. Check each image with `file`, and confirm it is a JPEG or PNG at least 1000 pixels wide.
 
@@ -78,6 +110,7 @@ All images go in `videos/dayNN/assets/`.
 2. Run `npm run qa -- --day NN`.
    It extracts one frame per scene into `out/dayNN-qa/` and checks duration and loudness.
 3. Look at every QA frame with the Read tool, at their small size.
+   Frames are taken mid-scene, so with style v2 they show one shot of each scene; also check that close-ups are sharp and frame the subject rather than empty space.
    Check that the text is readable, nothing is clipped, captions do not cover headings, and there are no image artefacts.
 4. If something is wrong, fix `script.json` (shorter heading, different image) and render again, at most twice.
    If QA still fails, set status `failed`, do not publish, and go to step 8.
@@ -95,7 +128,7 @@ All images go in `videos/dayNN/assets/`.
 
 ### 8. Record and hand off
 
-1. Call `get_session` again and write today's usage so far, plus `elevenlabs_credits`, `higgsfield_credits`, `images_generated`, `web_searches`, `video_seconds`, `render_seconds`, `post_request_id` and `status` (`scheduled`, `posted` or `failed`).
+1. Call `get_session` again and write today's usage so far, plus `elevenlabs_credits`, `higgsfield_credits`, `images_generated`, `web_searches`, `video_seconds`, `render_seconds`, `post_request_id`, `style` (from the render output) and `status` (`scheduled`, `posted` or `failed`).
    The next run overwrites the token numbers with the final totals.
 2. Set the day's `status` in `videos/manifest.json`.
 3. Commit only `videos/dayNN/` (script, facts, timing, assets, voiceover) and the ledger and manifest changes, with a message like `Day NN: <topic>`.

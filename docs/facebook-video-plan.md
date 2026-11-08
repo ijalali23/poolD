@@ -106,6 +106,21 @@ Day 0 setup is logged as its own row so it is not hidden inside Day 1.
 - Reuse assets across videos: logo, intro, outro, lower thirds, the voice, background plates.
 - Review the ledger after Days 3 and 6 and cut whichever step costs the most.
 
+## Visual style v2
+
+Added on 2026-11-08, adapted from ideas in an open-source short-video pipeline (curiosity-loop scripts, shot pacing, camera moves, transitions, a structured image prompt).
+
+- Each photo scene cuts to a new shot about every 5 seconds, alternating wide shots and close-ups, instead of one image held for 15-25 seconds.
+- Each shot has a named camera move (push in, pull out, pan, tilt, static), and consecutive shots never repeat a move.
+- Key facts get a short punch-in zoom, and big numbers punch in when the count lands.
+- Scenes change with a short dip through the background colour, or occasionally a slide.
+- AI stills use a fixed five-part photoreal prompt with a standard list of things to avoid.
+- Scripts follow curiosity-loop formulas, where each scene ends on the question the next one answers.
+
+The original look is kept as style v1.
+`"style"` in `facebook-series/videos/manifest.json` picks the style for every remaining day.
+After Days 1-2, a check compares views and engagement with the Page's recent videos and switches back to v1 if growth clearly dropped (see `facebook-series/usage/style-evaluation.md`).
+
 ## Decisions
 
 - Page: Wired That Way (not Wired Desi).

@@ -20,7 +20,18 @@
         "heading": "Photos move with real depth",
         "image": "assets/capitol.jpg",
         "credit": "Photo: Martin Falbisoner, CC BY-SA 3.0",
-        "narration": "Real photographs get a slow camera move with perspective, so a still image feels three dimensional on a phone screen."
+        "narration": "Real photographs get a slow camera move with perspective, so a still image feels three dimensional on a phone screen.",
+        "shots": [
+          {
+            "image": "assets/capitol.jpg",
+            "credit": "Photo: Martin Falbisoner, CC BY-SA 3.0",
+            "focus": [
+              50,
+              22
+            ],
+            "move": "push_in"
+          }
+        ]
       },
       "startFrame": 185,
       "durationInFrames": 259
@@ -33,7 +44,19 @@
         "prefix": "$",
         "label": "A big number counts up so it is easy to read",
         "source": "Sample data",
-        "narration": "Key numbers count up in large type, with the source shown in the corner so viewers can trust it."
+        "narration": "Key numbers count up in large type, with the source shown in the corner so viewers can trust it.",
+        "image": "assets/capitol.jpg",
+        "shots": [
+          {
+            "image": "assets/capitol.jpg",
+            "credit": "Photo: Martin Falbisoner, CC BY-SA 3.0",
+            "focus": [
+              50,
+              60
+            ],
+            "move": "static"
+          }
+        ]
       },
       "startFrame": 444,
       "durationInFrames": 212

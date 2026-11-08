@@ -1,5 +1,7 @@
 {
   "series": "Wired That Way - US explainer series",
+  "style": "v2",
+  "styleNote": "v2 = multi-shot scenes, varied camera moves, impact zoom, scene transitions. v1 = original single-image scenes. Switch here to change every remaining day.",
   "timezone": "America/New_York",
   "postTime": "10:00",
   "publish": {

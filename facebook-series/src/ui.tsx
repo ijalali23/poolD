@@ -4,12 +4,16 @@ import {
   Easing,
   Img,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { cameraTransform, impactScale, planShots, SHOT_CROSSFADE_FRAMES, type PlannedShot, type ShotInput, type Style } from "./shots";
 import { theme } from "./theme";
+
+export const StyleContext = React.createContext<Style>("v1");
 
 const assetSrc = (path: string) =>
   /^https?:\/\//.test(path) ? path : staticFile(path);
@@ -52,6 +56,111 @@ export const Backdrop: React.FC<{
         }}
       />
     </AbsoluteFill>
+  );
+};
+
+// v2: a scene's images become timed shots, each with its own camera move,
+// joined by short crossfades. Close-ups zoom towards the shot's focus point.
+const ShotLayer: React.FC<{ shot: PlannedShot; fadeIn: boolean }> = ({ shot, fadeIn }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = interpolate(frame, [0, shot.durationInFrames + SHOT_CROSSFADE_FRAMES], [0, 1], {
+    easing: Easing.inOut(Easing.ease),
+    extrapolateRight: "clamp",
+  });
+  const cam = cameraTransform(shot.move, t, shot.zoom);
+  const punch = shot.impact ? impactScale(frame, fps) : 1;
+  const opacity = fadeIn ? interpolate(frame, [0, SHOT_CROSSFADE_FRAMES], [0, 1], { extrapolateRight: "clamp" }) : 1;
+  return (
+    <AbsoluteFill style={{ opacity, perspective: 1400 }}>
+      <AbsoluteFill
+        style={{
+          transform: `translate(${cam.x}px, ${cam.y}px) rotateX(${cam.rotateX}deg) rotateY(${cam.rotateY}deg) scale(${cam.scale * punch})`,
+          transformOrigin: `${shot.focus[0]}% ${shot.focus[1]}%`,
+        }}
+      >
+        <Img src={assetSrc(shot.image)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `${shot.focus[0]}% ${shot.focus[1]}%` }} />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+const ShotBackdrop: React.FC<{ shots: PlannedShot[]; dim: number }> = ({ shots, dim }) => (
+  <AbsoluteFill style={{ backgroundColor: theme.navyDeep, overflow: "hidden" }}>
+    {shots.map((shot, i) => (
+      <Sequence
+        key={i}
+        from={shot.startFrame}
+        durationInFrames={shot.durationInFrames + (i < shots.length - 1 ? SHOT_CROSSFADE_FRAMES : 0)}
+      >
+        <ShotLayer shot={shot} fadeIn={i > 0} />
+      </Sequence>
+    ))}
+    <AbsoluteFill
+      style={{
+        background: `linear-gradient(180deg, rgba(6,17,28,${dim * 0.6}) 0%, rgba(6,17,28,${dim}) 45%, rgba(6,17,28,0.92) 100%)`,
+      }}
+    />
+  </AbsoluteFill>
+);
+
+const ShotCredit: React.FC<{ shots: PlannedShot[]; extra?: string }> = ({ shots, extra }) => {
+  const frame = useCurrentFrame();
+  const shot = [...shots].reverse().find((s) => frame >= s.startFrame) ?? shots[0];
+  return <Attribution lines={[extra, creditText(shot?.credit, shot?.aiGenerated)]} />;
+};
+
+export const creditText = (credit?: string, aiGenerated?: boolean) =>
+  [credit, aiGenerated ? "AI-generated image" : null].filter(Boolean).join(" · ") || undefined;
+
+export const Attribution: React.FC<{ lines: (string | undefined)[] }> = ({ lines }) => {
+  const shown = lines.filter(Boolean);
+  if (shown.length === 0) return null;
+  return (
+    <SmallPrint>
+      {shown.map((line) => (
+        <div key={line}>{line}</div>
+      ))}
+    </SmallPrint>
+  );
+};
+
+// Background for any scene with photos. v1 keeps the original single slow
+// move; v2 cuts between shots. Falls back to the plain backdrop.
+export const SceneBackground: React.FC<{
+  image?: string;
+  credit?: string;
+  aiGenerated?: boolean;
+  shots?: ShotInput[];
+  seed: number;
+  dim: number;
+  extraCredit?: string;
+}> = ({ image, credit, aiGenerated, shots, seed, dim, extraCredit }) => {
+  const style = React.useContext(StyleContext);
+  const { durationInFrames, fps } = useVideoConfig();
+  const inputs: ShotInput[] = shots?.length ? shots : image ? [{ image, credit, aiGenerated }] : [];
+  if (inputs.length === 0) {
+    return (
+      <>
+        <PlainBackdrop />
+        <Attribution lines={[extraCredit]} />
+      </>
+    );
+  }
+  if (style === "v1") {
+    return (
+      <>
+        <Backdrop image={inputs[0].image} seed={seed} dim={dim} />
+        <Attribution lines={[extraCredit, creditText(inputs[0].credit, inputs[0].aiGenerated)]} />
+      </>
+    );
+  }
+  const planned = planShots(inputs, durationInFrames, fps, seed);
+  return (
+    <>
+      <ShotBackdrop shots={planned} dim={dim} />
+      <ShotCredit shots={planned} extra={extraCredit} />
+    </>
   );
 };
 

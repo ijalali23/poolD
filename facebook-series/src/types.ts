@@ -1,5 +1,9 @@
+import type { ShotInput, Style } from "./shots";
+
 export type SceneBase = {
   narration: string;
+  // v2 only: extra images for this scene. When absent, `image` is used.
+  shots?: ShotInput[];
 };
 
 export type TitleScene = SceneBase & {
@@ -76,6 +80,7 @@ export type TimedScene = {
 
 export type VideoProps = {
   title: string;
+  style: Style;
   scenes: TimedScene[];
   captions: CaptionCue[];
   audio: string | null;

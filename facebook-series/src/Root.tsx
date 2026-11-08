@@ -6,6 +6,7 @@ import { Video } from "./Video";
 
 const placeholder: VideoProps = {
   title: "Preview",
+  style: "v1",
   scenes: [
     {
       scene: { type: "title", heading: "Run npm run render to load a day", narration: "" },
