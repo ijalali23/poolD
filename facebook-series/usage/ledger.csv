@@ -1,2 +1,0 @@
-day,date,topic,session_id,model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,cost_usd,elevenlabs_credits,higgsfield_credits,images_generated,web_searches,video_seconds,render_seconds,post_request_id,status,notes,style
-00,2026-11-07,"Setup: plan, template, pipeline, scheduler",session_01AdUeLsVC13iTw4mJbj1ojG,claude-opus-5-5,1547,8236,439565,50791,0.66,,,,,,,,done,One-time setup. Interim figures from the first planning turn; Day 01 run records the final totals.,
