@@ -642,23 +642,20 @@ def furnish(b):
         pendant(f"mb1_pendant_{k}", x, 3.3, 1.75, kind="tube", watts=22)
     books("mb1_books", 1.42, 3.3, FT + 0.50, n=2)
     decor("mb1_vase", "ceramic_vase_04", 3.88, 3.32, FT + 0.50, 0.2)
-    # the north window is a seat: a walnut box under the sill, a deep cushion running into the reveal, bolsters
-    box("mb1_window_seat", 2.4, 3.93, 0.458, 0.86, FT, FT + 0.40, M["walnut"])
-    slats("mb1_window_seat_front", 2.42, 3.91, 0.86, 0.872, FT + 0.06, FT + 0.38, M["walnut"])
-    box("mb1_window_seat_pad", 2.41, 3.92, 0.40, 0.87, FT + 0.40, FT + 0.50, M["velvet_clay"], bevel=0.03)
-    for k, x in enumerate((2.52, 3.81)):
-        o = cushion(f"mb1_window_seat_bolster_{k}", x, 0.62, FT + 0.5, ("boucle", "velvet_olive")[k], size=0.4)
-        o.rotation_euler.z = math.pi / 2
-    note(2.4, 3.93, 0.458, 0.872)
-    rug("mb1_rug", 1.15, 4.15, 1.05, 3.05)
+    # a velvet bench at the foot of the bed, facing the balcony door
+    box("mb1_bench", 2.05, 3.25, 1.0, 1.36, FT + 0.34, FT + 0.44, M["velvet_clay"], bevel=0.03)
+    for k, x in enumerate((2.12, 3.18)):
+        box(f"mb1_bench_leg_{k}", x - 0.015, x + 0.015, 1.03, 1.33, FT, FT + 0.34, M["brass"])
+    note(2.05, 3.25, 1.0, 1.36)
+    rug("mb1_rug", 1.15, 4.15, 0.85, 3.05)
     wardrobe("mb1_wardrobe_north", 4.85, 0.46, 1.46, "S", fluted=True)
     wardrobe("mb1_wardrobe_east", 5.58, 1.47, 0.82, "W")
     model("mb1_chair", "mid_century_lounge_chair", 1.45, 1.2, yaw=135, height=0.95)
     note(1.05, 1.85, 0.8, 1.6)
     floor_lamp("mb1_floor_lamp", 1.05, 0.68, lean_x=0.1, lean_y=0.1)
     plant("mb1_plant", "potted_plant_01", 4.7, 3.45, 1.2)
-    curtain("curtain_mb1_north_a", 1.9, 2.38, 0.53, 0.53)
-    curtain("curtain_mb1_north_b", 3.95, 4.1, 0.53, 0.53)
+    curtain("curtain_mb1_north_a", 1.9, 2.5, 0.53, 0.53)
+    curtain("curtain_mb1_north_b", 3.85, 4.08, 0.53, 0.53)
     curtain("curtain_mb1_west", 0.9, 0.9, 1.95, 3.1)
     picture("mb1_art", 2.65, 3.571, 1.95, 1.3, 0.5, "N", 8)
 
@@ -700,9 +697,16 @@ def furnish(b):
     books("mb2_dresser_books", 11.5, 4.05, FT + 0.74, n=3)
     model("mb2_chair", "modern_arm_chair_01", 10.1, 1.25, yaw=140)
     note(9.75, 10.45, 0.9, 1.6)
-    rug("mb2_rug", 10.5, 13.4, 1.95, 3.6)
+    rug("mb2_rug", 10.5, 13.15, 1.95, 3.6)
+    # the east window is a seat: a walnut box under the sill, a deep cushion running into the reveal, bolsters
+    box("mb2_window_seat", 13.22, 13.642, 3.04, 4.26, FT, FT + 0.40, M["walnut"])
+    slats("mb2_window_seat_front", 13.208, 13.22, 3.06, 4.24, FT + 0.06, FT + 0.38, M["walnut"])
+    box("mb2_window_seat_pad", 13.21, 13.70, 3.05, 4.25, FT + 0.40, FT + 0.50, M["velvet_olive"], bevel=0.03)
+    for k, y in enumerate((3.16, 4.14)):
+        cushion(f"mb2_window_seat_bolster_{k}", 13.46, y, FT + 0.5, ("boucle", "velvet_clay")[k], size=0.4)
+    note(13.208, 13.642, 3.04, 4.26)
     curtain("curtain_mb2_west", 9.55, 9.55, 2.0, 2.35)
-    curtain("curtain_mb2_east", 13.58, 13.58, 2.95, 4.2)
+    curtain("curtain_mb2_east", 13.58, 13.58, 2.78, 3.0)
     picture("mb2_art", 11.95, 0.837, 1.9, 1.2, 0.45, "S", 10)
 
     # ---- walk-in wardrobe: a full run on the south wall, open lit shelving on the west
