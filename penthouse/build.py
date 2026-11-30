@@ -214,7 +214,7 @@ M = {
     "cap": principled("wall_cap", (0.08, 0.08, 0.085), 0.7),
     "concrete": textured("concrete", "concrete_floor_02", 2.0, value=0.9, rough=(1.0, 0.05)),
     "column": principled("column", (0.62, 0.62, 0.60), 0.8),
-    "wood": textured("wood_floor", "herringbone_parquet", 2.6, value=1.1, sat=0.8, rough=(0.85, 0.05)),
+    "white_tile": principled("white_floor_tile", (0.87, 0.87, 0.86), 0.2),  # polished white vitrified tile
     "marble": textured("marble", "marble_01", 1.6, value=1.2, sat=0.25, rough=(0.5, 0.02), normal=0.3),
     "tile": textured("bath_terrazzo", "interior_tiles", 1.2, value=1.1, rough=(0.6, 0.05)),
     "deck": textured("deck", "wood_floor_deck", 1.8, rot=math.pi / 2, value=0.95, sat=0.6, rough=(1.0, 0.05)),
@@ -382,13 +382,13 @@ for o in PLAN["openings"]:  # the wall above each opening, and below each window
 
 # ---------------------------------------------------------------- floors
 STAGE[0] = "floors"
-LAYING = {"wood": (0.18, 1.2), "marble": (0.8, 0.8), "tile": (0.3, 0.3), "deck": (0.14, 2.4), "stone": (0.6, 0.6),
+LAYING = {"white_tile": (0.8, 0.8), "tile": (0.3, 0.3), "deck": (0.14, 2.4), "stone": (0.6, 0.6),
           "terrace": (0.6, 0.6), "roof": (1.5, 1.5)}
 for r in PLAN["rooms"]:
     sx, sy = LAYING[r["floor"]]
     if r["floor"] == "deck" and "poly" not in r and r["x1"] - r["x0"] > r["y1"] - r["y0"]:
         sx, sy = sy, sx  # boards run the long way
-    grid(f"floor_{r['name']}", r, sx, sy, 0.0, FLOOR_TOP, M[r["floor"]], joint=0.0015 if r["floor"] in ("wood", "marble") else 0.003)
+    grid(f"floor_{r['name']}", r, sx, sy, 0.0, FLOOR_TOP, M[r["floor"]], joint=0.0015 if r["floor"] == "white_tile" else 0.003)
 
 # ---------------------------------------------------------------- stairs
 STAGE[0] = "stairs"
@@ -614,6 +614,8 @@ CAMERAS = {  # eye (plan x, plan y, z), target, lens mm, interior (ceiling and r
     "foyer": ((7.45, 9.2, 1.5), (9.6, 9.3, 1.2), 16, True),
     "dining": ((9.95, 8.25, 1.4), (7.6, 6.5, 1.0), 16, True),
     "kitchen": ((9.2, 10.6, 1.5), (12.0, 6.2, 1.0), 18, True),
+    "kitchen_inside": ((10.45, 8.45, 1.5), (12.1, 5.9, 1.05), 14, True),
+    "kitchen_east": ((10.5, 7.0, 1.5), (13.0, 7.4, 1.0), 15, True),
     "master1": ((4.7, 1.3, 1.5), (2.2, 3.3, 0.8), 15, True),
     "master1_wardrobe": ((1.0, 2.6, 1.5), (5.2, 1.0, 1.1), 16, True),
     "bedroom2": ((4.75, 4.65, 1.5), (2.2, 5.05, 0.8), 15, True),

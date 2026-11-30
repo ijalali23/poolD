@@ -10,7 +10,7 @@ import urllib.request
 ROOT = os.environ.get("BLUEPRINT_ASSETS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"))
 UA = {"User-Agent": "asset-fetch"}
 API = "https://api.polyhaven.com"
-TEXTURES = ["herringbone_parquet", "marble_01", "wood_floor_deck", "oak_veneer_01", "rough_linen", "long_white_tiles",
+TEXTURES = ["marble_01", "wood_floor_deck", "oak_veneer_01", "rough_linen", "long_white_tiles",
             "concrete_floor_02",
             # the interior scheme (interior.py)
             "natural_walnut_veneer", "interior_tiles", "velour_velvet", "brown_leather", "cotton_jersey",

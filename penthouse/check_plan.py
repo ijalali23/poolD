@@ -13,7 +13,7 @@ K = 70  # px per metre
 FT = 0.3048
 img = np.full((int(25.2 * K), int(15.5 * K), 3), 255, np.uint8)
 P = lambda x, y: (int(round((x + 0.5) * K)), int(round((y + 1.2) * K)))
-FLOOR = {"wood": (170, 205, 235), "tile": (235, 225, 200), "marble": (235, 235, 235), "deck": (190, 215, 200),
+FLOOR = {"white_tile": (235, 235, 235), "tile": (235, 225, 200), "deck": (190, 215, 200),
          "stone": (215, 215, 215), "terrace": (200, 225, 215), "roof": (232, 232, 240)}
 
 

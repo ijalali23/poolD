@@ -56,6 +56,7 @@ def furnish(b):
         "olive_lacquer": b.principled("olive_lacquer", rgb("olive"), 0.45),
         "brass": b.principled("brass", rgb("brass"), 0.28, 1.0),
         "mirror": b.principled("mirror", (0.9, 0.9, 0.9), 0.02, 1.0),
+        "steel_brushed": b.principled("steel_brushed", (0.62, 0.62, 0.62), 0.38, 1.0),
         "bronze_mirror": b.principled("bronze_mirror", (0.75, 0.62, 0.48), 0.04, 1.0),
         "shade": b.principled("lamp_shade", rgb("ivory"), 0.9, emission=(1.0, 0.80, 0.58), strength=3.0 * lights_on),
         "glow": b.principled("led_strip", (1, 0.9, 0.8), 0.5, emission=(1.0, 0.78, 0.55), strength=14.0 * lights_on),
@@ -508,20 +509,56 @@ def furnish(b):
     tall = 0.66  # the fridge and oven tower at the west end of the north run
     box("kitchen_tower", cn["x0"], cn["x0"] + tall, cn["y0"], cn["y1"] + 0.02, FT, FT + 2.35, M["walnut"])
     box("kitchen_tower_plinth", cn["x0"], cn["x0"] + tall, cn["y1"], cn["y1"] + 0.03, FT, FT + 0.1, M["black"])
-    box("kitchen_oven", cn["x0"] + 0.04, cn["x0"] + tall - 0.04, cn["y1"] + 0.02, cn["y1"] + 0.03, FT + 0.85, FT + 1.42, M["screen"])
-    box("kitchen_oven_handle", cn["x0"] + 0.08, cn["x0"] + tall - 0.08, cn["y1"] + 0.03, cn["y1"] + 0.05, FT + 1.36, FT + 1.375, M["brass"])
+    # the fridge stands in the tower: two steel doors with long handles, the walnut carrying on over it
+    fx0, fx1, fy = cn["x0"] + 0.03, cn["x0"] + tall - 0.03, cn["y1"] + 0.02
+    box("fridge", fx0, fx1, fy - 0.04, fy + 0.035, FT + 0.1, FT + 1.88, M["steel_brushed"], bevel=0.006)
+    box("fridge_split", fx0, fx1, fy + 0.035, fy + 0.037, FT + 0.74, FT + 0.75, M["black"])
+    for k, (z0, z1) in enumerate(((0.3, 0.68), (0.85, 1.55))):
+        box(f"fridge_handle_{k}", fx0 + 0.05, fx0 + 0.07, fy + 0.037, fy + 0.07, FT + z0, FT + z1, M["steel"])
+    box("fridge_display", fx1 - 0.2, fx1 - 0.08, fy + 0.035, fy + 0.037, FT + 1.45, FT + 1.53, M["screen"])
     for key, c in (("north", dict(cn, x0=cn["x0"] + tall)), ("east", ce)):
         box(f"kitchen_{key}_base", c["x0"] + 0.02, c["x1"] - 0.02, c["y0"] + 0.02, c["y1"] - 0.02, FT + 0.1, FT + 0.86, M["olive_lacquer"])
         box(f"kitchen_{key}_plinth", c["x0"] + 0.05, c["x1"] - 0.05, c["y0"] + 0.05, c["y1"] - 0.06, FT, FT + 0.1, M["black"])
         box(f"kitchen_{key}_top", c["x0"], c["x1"], c["y0"], c["y1"], FT + 0.86, FT + 0.90, M["marble"], bevel=0.004)
-    for k in range(4):  # drawer lines and brass edge pulls on the north run
-        x = cn["x0"] + tall + 0.02 + k * (cn["x1"] - cn["x0"] - tall - 0.66) / 3
-        box(f"kitchen_pull_{k}", x + 0.1, x + 0.3, cn["y1"] - 0.02, cn["y1"] - 0.008, FT + 0.80, FT + 0.812, M["brass"])
     box("kitchen_splash_north", cn["x0"] + tall, cn["x1"], cn["y0"], cn["y0"] + 0.012, FT + 0.90, FT + 1.5, M["zellige"])
     box("kitchen_splash_east", ce["x1"] - 0.012, ce["x1"], ce["y0"], ce["y1"], FT + 0.90, FT + 1.05, M["zellige"])
     box("kitchen_uppers", hob["x1"] + 0.02, cn["x1"] - 0.62, cn["y0"], cn["y0"] + 0.35, FT + 1.5, FT + 2.35, M["walnut"])
     box("kitchen_hood", hob["x0"], hob["x1"], cn["y0"], cn["y0"] + 0.42, FT + 1.62, FT + 2.35, M["black"])
     box("kitchen_under_glow", cn["x0"] + tall + 0.05, cn["x1"] - 0.67, cn["y0"] + 0.05, cn["y0"] + 0.07, FT + 1.49, FT + 1.5, M["glow"])
+    # appliances: oven under the hob, microwave in the wall units, dishwasher beside the corner, purifier by the sink
+    front = cn["y1"] - 0.02
+    box("oven", hob["x0"] + 0.08, hob["x1"] - 0.08, front, front + 0.012, FT + 0.2, FT + 0.8, M["screen"])
+    box("oven_panel", hob["x0"] + 0.08, hob["x1"] - 0.08, front + 0.012, front + 0.016, FT + 0.7, FT + 0.8, M["steel_brushed"])
+    box("oven_handle", hob["x0"] + 0.13, hob["x1"] - 0.13, front + 0.016, front + 0.045, FT + 0.655, FT + 0.67, M["steel"])
+    for k in range(2):
+        cylinder(f"oven_knob_{k}", hob["x0"] + 0.2 + k * 0.37, front + 0.02, 0.016, FT + 0.74, FT + 0.772, M["steel"], verts=16).rotation_euler.x = math.pi / 2
+    mx0, mx1 = hob["x1"] + 0.06, hob["x1"] + 0.6
+    box("microwave", mx0, mx1, cn["y0"] + 0.02, cn["y0"] + 0.362, FT + 1.52, FT + 1.86, M["steel_brushed"])
+    box("microwave_door", mx0 + 0.02, mx1 - 0.13, cn["y0"] + 0.362, cn["y0"] + 0.366, FT + 1.54, FT + 1.84, M["screen"])
+    box("microwave_handle", mx1 - 0.115, mx1 - 0.1, cn["y0"] + 0.362, cn["y0"] + 0.39, FT + 1.56, FT + 1.82, M["steel"])
+    dx0, dx1 = hob["x1"] + 0.05, hob["x1"] + 0.65
+    box("dishwasher", dx0, dx1, front, front + 0.014, FT + 0.12, FT + 0.85, M["steel_brushed"])
+    box("dishwasher_handle", dx0 + 0.06, dx1 - 0.06, front + 0.014, front + 0.045, FT + 0.76, FT + 0.775, M["steel"])
+    box("dishwasher_display", dx0 + 0.2, dx1 - 0.2, front + 0.014, front + 0.016, FT + 0.80, FT + 0.83, M["screen"])
+    box("water_purifier", ce["x1"] - 0.14, ce["x1"], 7.45, 7.75, FT + 1.3, FT + 1.75, M["white"], bevel=0.02)
+    box("water_purifier_tank", ce["x1"] - 0.145, ce["x1"] - 0.14, 7.5, 7.7, FT + 1.36, FT + 1.55, M["screen"])
+    cylinder("water_purifier_tap", ce["x1"] - 0.16, 7.6, 0.008, FT + 1.24, FT + 1.3, M["steel"], verts=8)
+    # on the counters: kettle, toaster, coffee machine, mixer
+    cone("kettle", 12.55, 6.2, 0.075, 0.06, FT + 0.90, FT + 1.1, M["steel"])
+    box("kettle_handle", 12.62, 12.66, 6.19, 6.21, FT + 0.95, FT + 1.08, M["black"])
+    box("toaster", 12.5, 12.78, 6.52, 6.68, FT + 0.90, FT + 1.08, M["steel_brushed"], bevel=0.02)
+    box("coffee_machine", 12.0, 12.24, 5.9, 6.2, FT + 0.90, FT + 1.24, M["black"], bevel=0.015)
+    box("coffee_machine_tray", 12.03, 12.21, 6.2, 6.32, FT + 0.90, FT + 0.93, M["steel"])
+    cone("coffee_cup", 12.12, 6.26, 0.03, 0.036, FT + 0.93, FT + 1.0, M["ceramic"], verts=16)
+    cone("mixer_base", 11.85, 6.05, 0.09, 0.075, FT + 0.90, FT + 1.02, M["white"])
+    cone("mixer_jar", 11.85, 6.05, 0.06, 0.075, FT + 1.02, FT + 1.24, M["glass"])
+    # the washing machine lives on the utility balcony
+    box("washing_machine", 13.2, 13.8, 5.9, 6.5, FT, FT + 0.85, M["white"], bevel=0.015)
+    wm = cylinder("washing_machine_door", 13.5, 6.5, 0.2, FT + 0.3, FT + 0.33, M["screen"], verts=32)
+    wm.rotation_euler.x = math.pi / 2
+    wm.location.z = FT + 0.45
+    box("washing_machine_panel", 13.22, 13.78, 6.5, 6.504, FT + 0.72, FT + 0.83, M["steel_brushed"])
+    note(13.2, 13.8, 5.9, 6.5)
     box("kitchen_shelf", cn["x1"] - 0.6, cn["x1"] - 0.02, cn["y0"], cn["y0"] + 0.25, FT + 1.55, FT + 1.58, M["walnut"])
     decor("kitchen_shelf_vase", "ceramic_vase_03", cn["x1"] - 0.3, cn["y0"] + 0.13, FT + 1.58, 0.2)
     box("hob", hob["x0"], hob["x1"], hob["y0"], hob["y1"], FT + 0.90, FT + 0.91, M["screen"])
@@ -530,7 +567,7 @@ def furnish(b):
     box("sink", sink["x0"], sink["x1"], sink["y0"], sink["y1"], FT + 0.895, FT + 0.905, M["steel"])
     cylinder("tap", sink["x1"] - 0.02, (sink["y0"] + sink["y1"]) / 2, 0.012, FT + 0.90, FT + 1.22, M["brass"])
     box("tap_spout", sink["x1"] - 0.2, sink["x1"] - 0.02, (sink["y0"] + sink["y1"]) / 2 - 0.01, (sink["y0"] + sink["y1"]) / 2 + 0.01, FT + 1.2, FT + 1.22, M["brass"])
-    decor("kitchen_pot", "brass_pot_01", 12.0, 6.15, FT + 0.90, 0.16)
+    decor("kitchen_pot", "brass_pot_01", 11.45, 6.15, FT + 0.91, 0.14)
     decor("kitchen_bowl", "wooden_bowl_02", 12.6, 6.7, FT + 0.90, 0.1)
     for k, w in enumerate((0.24, 0.3)):  # chopping boards leaning on the splashback
         o = box(f"kitchen_board_{k}", 11.8 + k * 0.05, 11.8 + k * 0.05 + w, 5.875 + k * 0.02, 5.895 + k * 0.02, FT + 0.90, FT + 1.26 + k * 0.06, M["oak"], bevel=0.004)
