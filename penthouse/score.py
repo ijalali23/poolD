@@ -55,28 +55,36 @@ def noise(dur, decay, cutoff, attack=0.001):
     return lowpass(rng.standard_normal(n), cutoff) * env(n, attack, decay)
 
 
+def layer(*parts):
+    """Sum sounds of different lengths."""
+    out = np.zeros(max(len(p) for p in parts))
+    for p in parts:
+        out[: len(p)] += p
+    return out
+
+
 def voice(stage, k):
     """One landing: the stage's material, detuned a little each time so a run of parts does not machine-gun."""
     d = 1 + 0.12 * rng.standard_normal()
     if stage == "slab":
-        return tone([62 * d, 124 * d], 0.5, 0.12) * 0.9 + noise(0.2, 0.03, 500) * 0.5
+        return layer(tone([62 * d, 124 * d], 0.5, 0.12) * 0.9, noise(0.2, 0.03, 500) * 0.5)
     if stage == "columns":
-        return tone([110 * d, 230 * d], 0.4, 0.08) * 0.7 + noise(0.15, 0.02, 900) * 0.5
+        return layer(tone([110 * d, 230 * d], 0.4, 0.08) * 0.7, noise(0.15, 0.02, 900) * 0.5)
     if stage == "walls":
-        return tone([180 * d, 410 * d], 0.25, 0.045) * 0.5 + noise(0.1, 0.015, 1800) * 0.45
+        return layer(tone([180 * d, 410 * d], 0.25, 0.045) * 0.5, noise(0.1, 0.015, 1800) * 0.45)
     if stage == "floors":
-        return tone([1500 * d, 2600 * d], 0.08, 0.012, amps=[0.5, 0.3]) * 0.22 + noise(0.05, 0.006, 6000) * 0.18
+        return layer(tone([1500 * d, 2600 * d], 0.08, 0.012, amps=[0.5, 0.3]) * 0.22, noise(0.05, 0.006, 6000) * 0.18)
     if stage == "stairs":
-        return tone([140 * d, 300 * d], 0.3, 0.06) * 0.6 + noise(0.1, 0.02, 1200) * 0.4
+        return layer(tone([140 * d, 300 * d], 0.3, 0.06) * 0.6, noise(0.1, 0.02, 1200) * 0.4)
     if stage in ("frames", "rails"):
         return tone([1250 * d, 2930 * d, 4100 * d], 0.35, 0.07, amps=[0.5, 0.35, 0.2]) * 0.3
     if stage == "glass":
         return tone([2200 * d, 3720 * d, 5400 * d], 0.9, 0.25, amps=[0.5, 0.3, 0.15]) * 0.3
     if stage == "furniture":
-        return tone([330 * d, 520 * d], 0.25, 0.05) * 0.55 + noise(0.06, 0.01, 2500) * 0.3
+        return layer(tone([330 * d, 520 * d], 0.25, 0.05) * 0.55, noise(0.06, 0.01, 2500) * 0.3)
     if stage == "terrace":
         return noise(0.5, 0.14, 5000, attack=0.08) * 0.35
-    return tone([70 * d, 140 * d], 0.8, 0.2) * 0.9 + noise(0.3, 0.06, 400) * 0.6  # the roof
+    return layer(tone([70 * d, 140 * d], 0.8, 0.2) * 0.9, noise(0.3, 0.06, 400) * 0.6)  # the roof
 
 
 def place(sound, t, pan=0.0, gain=1.0):
@@ -123,19 +131,26 @@ with wavefile.open(fx, "wb") as f:
 print("sounds placed:", len(T["landings"]) + 4)
 
 silent, final = os.path.join(OUT, "silent.mp4"), os.path.join(OUT, "final.mp4")
-cmd = [FFMPEG, "-y", "-loglevel", "error", "-i", silent, "-i", fx]
+inputs = ["-i", silent, "-i", fx]
+chain = "[1:a]"
 if os.path.exists(args.music):
     swell_at = args.swell if args.swell is not None else w0
     offset = w0 - swell_at  # positive: the music starts late; negative: its head is trimmed
-    music_in = ["-ss", f"{-offset:.3f}", "-i", args.music] if offset < 0 else ["-itsoffset", f"{offset:.3f}", "-i", args.music]
-    cmd += music_in + ["-filter_complex",
-                       f"[2:a]volume=0.8,afade=t=out:st={DUR - 1.5:.2f}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0:duration=longest,"
-                       f"loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:{DUR:.3f}[a]"]
+    inputs += ["-ss", f"{-offset:.3f}", "-i", args.music] if offset < 0 else ["-itsoffset", f"{offset:.3f}", "-i", args.music]
+    chain = f"[2:a]volume=0.8,afade=t=out:st={DUR - 1.5:.2f}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0:duration=longest,"
     print(f"music offset {offset:+.2f} s so its swell lands on the wave at {w0:.2f} s")
 else:
-    cmd += ["-filter_complex", f"[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:{DUR:.3f}[a]"]
     print("no music track found: action sounds only")
-cmd += ["-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", final]
-subprocess.run(cmd, check=True)
+chain += f"atrim=0:{DUR:.3f},"
+TARGET = "loudnorm=I=-14:TP=-1.5:LRA=11"
+
+# Two passes: one-pass loudnorm only estimates and lands a LUFS or two off on a clip this short.
+probe = subprocess.run([FFMPEG, "-hide_banner", "-nostats", *inputs, "-filter_complex", chain + TARGET + ":print_format=json[a]",
+                        "-map", "[a]", "-f", "null", "-"], check=True, capture_output=True, text=True).stderr
+m = json.loads(probe[probe.rindex("{"):probe.rindex("}") + 1])
+measured = (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+            f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+subprocess.run([FFMPEG, "-y", "-loglevel", "error", *inputs, "-filter_complex", chain + TARGET + measured + "[a]",
+                "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-shortest", final], check=True)
 os.remove(fx)
 print("wrote", final)
