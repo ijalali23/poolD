@@ -49,9 +49,12 @@ SAMPLES = int(OPTS.get("samples", 32))
 RES = tuple(map(int, str(OPTS.get("res", "960x540")).split("x")))
 LOOK = OPTS.get("look", "day")
 DOOR_OPEN = float(OPTS.get("doors", 78))  # degrees the room doors stand open
+KITCHEN = OPTS.get("kitchen", "open")  # the kitchen's glazed screens: open (stacked away) or closed
 FILM = bool(OPTS.get("film"))  # set by film.py: build only, no stills
 if LOOK not in ("day", "dusk"):
     raise SystemExit("--look must be day or dusk")
+if KITCHEN not in ("open", "closed"):
+    raise SystemExit("--kitchen must be open or closed")
 
 A = PLAN["assumed"]
 H, DOOR_HEAD, GLAZING_HEAD = A["height"], A["door_head"], A["glazing_head"]
@@ -658,7 +661,8 @@ if not FILM:
         eye, target, lens, interior = CAMERAS[shot]
         scene.camera = look_from(shot, eye, target, lens)
         set_interior(interior)
-        scene.render.filepath = os.path.join(OUT, f"render_{shot}_{LOOK}.png")
+        suffix = "_closed" if KITCHEN == "closed" else ""
+        scene.render.filepath = os.path.join(OUT, f"render_{shot}_{LOOK}{suffix}.png")
         t1 = time.time()
         bpy.ops.render.render(write_still=True)
         print(f"rendered {shot} ({LOOK}) in {time.time() - t1:.0f}s -> {scene.render.filepath}")

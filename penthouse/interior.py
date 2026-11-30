@@ -481,30 +481,26 @@ def furnish(b):
     plant("balcony_plant", "potted_plant_04", 13.75, 14.2, 0.8)
     decor("balcony_lantern", "wooden_lantern_01", 13.9, 11.2, FT, 0.42)
 
-    # ---- dining: a banquette on the west wall under bronze mirror, a walnut table, three globe pendants
-    box("banquette_base", 7.24, 7.74, 6.8, 8.4, FT, FT + 0.40, M["walnut"])
-    box("banquette_seat", 7.24, 7.76, 6.8, 8.4, FT + 0.40, FT + 0.48, M["velvet_clay"], bevel=0.03)
-    for k in range(5):
-        box(f"banquette_back_{k}", 7.24, 7.34, 6.8 + k * 0.32 + 0.004, 7.12 + k * 0.32 - 0.004, FT + 0.5, FT + 1.0, M["velvet_clay"], bevel=0.035)
-    note(7.24, 7.76, 6.8, 8.4)
+    # ---- dining: a walnut table with six chairs under bronze mirror and three globe pendants
     for k in range(3):
         box(f"dining_mirror_{k}", 7.234, 7.242, 6.84 + k * 0.52, 7.32 + k * 0.52, FT + 1.1, FT + 2.35, M["bronze_mirror"])
         box(f"dining_mirror_trim_{k}", 7.234, 7.246, 6.83 + k * 0.52, 6.84 + k * 0.52, FT + 1.1, FT + 2.35, M["brass"])
-    box("dining_table_top", 7.9, 8.72, 6.9, 8.3, FT + 0.71, FT + 0.75, M["walnut"], bevel=0.012)
+    box("dining_table_top", 7.95, 8.75, 6.85, 8.35, FT + 0.71, FT + 0.75, M["walnut"], bevel=0.012)
     for k, y in enumerate((7.2, 8.0)):
-        box(f"dining_table_leg_{k}", 8.11, 8.51, y - 0.06, y + 0.06, FT + 0.03, FT + 0.71, M["walnut"])
-        box(f"dining_table_foot_{k}", 8.01, 8.61, y - 0.08, y + 0.08, FT, FT + 0.03, M["brass"])
-    note(7.9, 8.72, 6.9, 8.3)
-    for k, y in enumerate((7.14, 7.6, 8.06)):
-        dining_chair(f"dining_chair_{k}", 8.93, y, "W")
-        pendant(f"dining_pendant_{k}", 8.31, y, (1.15, 1.35, 1.22)[k], kind="globe", watts=35)
-    decor("dining_vase", "ceramic_vase_01", 8.31, 7.6, FT + 0.75, 0.3)
-    decor("dining_bowl", "wooden_bowl_02", 8.31, 7.2, FT + 0.75, 0.08)
-    credenza("sideboard", 9.32, 5.85, 1.4, "S", d=0.4, height=0.78, top="marble")
-    table_lamp("sideboard_lamp", 8.85, 6.04, FT + 0.78)
-    decor("sideboard_vase", "brass_vase_04", 9.75, 6.02, FT + 0.78, 0.3)
-    decor("sideboard_pot", "ceramic_vase_03", 9.52, 6.08, FT + 0.78, 0.2)
-    picture("dining_art", 9.32, 5.848, 1.6, 1.0, 0.75, "S", 4)
+        box(f"dining_table_leg_{k}", 8.15, 8.55, y - 0.06, y + 0.06, FT + 0.03, FT + 0.71, M["walnut"])
+        box(f"dining_table_foot_{k}", 8.05, 8.65, y - 0.08, y + 0.08, FT, FT + 0.03, M["brass"])
+    note(7.95, 8.75, 6.85, 8.35)
+    for k, y in enumerate((7.1, 7.6, 8.1)):
+        dining_chair(f"dining_chair_e{k}", 9.0, y, "W")
+        dining_chair(f"dining_chair_w{k}", 7.62, y, "E", seat="velvet_clay" if k == 1 else "velvet_olive")
+        pendant(f"dining_pendant_{k}", 8.35, y, (1.15, 1.35, 1.22)[k], kind="globe", watts=35)
+    decor("dining_vase", "ceramic_vase_01", 8.35, 7.6, FT + 0.75, 0.3)
+    decor("dining_bowl", "wooden_bowl_02", 8.35, 7.2, FT + 0.75, 0.08)
+    credenza("sideboard", 9.24, 5.85, 1.4, "S", d=0.4, height=0.78, top="marble")
+    table_lamp("sideboard_lamp", 8.77, 6.04, FT + 0.78)
+    decor("sideboard_vase", "brass_vase_04", 9.67, 6.02, FT + 0.78, 0.3)
+    decor("sideboard_pot", "ceramic_vase_03", 9.44, 6.08, FT + 0.78, 0.2)
+    picture("dining_art", 9.24, 5.848, 1.6, 1.0, 0.75, "S", 4)
 
     # ---- kitchen: olive lacquer below, walnut above, marble tops, zellige splashback, brass over the island
     K = b.PLAN["kitchen"]
@@ -555,6 +551,45 @@ def furnish(b):
         pendant(f"island_pendant_{k}", x, (isl["y0"] + isl["y1"]) / 2 + 0.08, 1.15, kind="dome", watts=35)
     decor("island_vase", "ceramic_vase_02", isl["x1"] - 0.35, isl["y0"] + 0.3, FT + 0.90, 0.3)
 
+    # the kitchen closes when wanted: two glazed sliders to the dining room stack on the wall beside the sideboard,
+    # and a folding glazed screen on the island stacks against the east wall
+    closed = b.KITCHEN == "closed"
+    head = b.GLAZING_HEAD
+
+    def glazed(name, x0, x1, y0, y1, z0, z1):
+        """A black-framed glass leaf; the thin plan side is its thickness."""
+        along_x = x1 - x0 > y1 - y0
+        f = 0.035
+        box(f"{name}_glass", *((x0, x1, (y0 + y1) / 2 - 0.004, (y0 + y1) / 2 + 0.004) if along_x else
+                              ((x0 + x1) / 2 - 0.004, (x0 + x1) / 2 + 0.004, y0, y1)), z0 + f, z1 - f, M["glass"])
+        box(f"{name}_bottom", x0, x1, y0, y1, z0, z0 + f, M["frame"])
+        box(f"{name}_top", x0, x1, y0, y1, z1 - f, z1, M["frame"])
+        box(f"{name}_mid", x0, x1, y0, y1, (z0 + z1) / 2 - 0.012, (z0 + z1) / 2 + 0.012, M["frame"])
+        for k, (a0, a1, c0, c1) in enumerate((((x0, x0 + f, y0, y1), (x1 - f, x1, y0, y1)) if along_x else
+                                              ((x0, x1, y0, y0 + f), (x0, x1, y1 - f, y1)))):
+            box(f"{name}_stile_{k}", a0, a1, c0, c1, z0, z1, M["frame"])
+
+    line_y0, line_y1 = 6.8, isl["y0"] + 0.01  # the opening to the dining room, along x 10.19
+    box("kitchen_bulkhead_west", 10.0, 10.19, line_y0, line_y1 + 0.05, head, H, M["wall"])
+    box("kitchen_bulkhead_south", 10.19, isl["x1"] + 0.02, line_y1 - 0.01, line_y1 + 0.05, head, H, M["wall"])
+    box("kitchen_post", 10.02, 10.09, line_y1, line_y1 + 0.05, FT, head, M["frame"])
+    glazed("kitchen_sidelight", 10.09, isl["x0"], line_y1 + 0.01, line_y1 + 0.04, FT + 0.01, head)
+    box("kitchen_track", 10.02, 10.09, 5.85, line_y1, head - 0.03, head, M["frame"])
+    leaf = (line_y1 - line_y0) / 2
+    for k, x in enumerate((10.058, 10.022)):
+        y = line_y0 + k * leaf if closed else 5.85 + k * 0.02
+        glazed(f"kitchen_slider_{k}", x, x + 0.03, y, y + leaf, FT + 0.01, head - 0.03)
+    if closed:
+        note(10.02, 10.09, line_y0, line_y1)
+    folds = 4
+    fold = (isl["x1"] - isl["x0"]) / folds
+    for k in range(folds):
+        if closed:
+            glazed(f"kitchen_fold_{k}", isl["x0"] + k * fold, isl["x0"] + (k + 1) * fold, line_y1, line_y1 + 0.03, FT + 0.90, head)
+        else:
+            x = isl["x1"] - 0.035 * (k + 1)
+            glazed(f"kitchen_fold_{k}", x, x + 0.03, line_y1, line_y1 + fold, FT + 0.90, head)
+
     # ---- passage and bedroom lobby: a gallery wall and a slim console
     picture("passage_art_a", 8.78, 4.264, 1.55, 0.42, 0.56, "N", 5, frame="black")
     picture("passage_art_b", 9.3, 4.264, 1.55, 0.42, 0.56, "N", 6, frame="black")
@@ -577,19 +612,23 @@ def furnish(b):
         pendant(f"mb1_pendant_{k}", x, 3.3, 1.75, kind="tube", watts=22)
     books("mb1_books", 1.42, 3.3, FT + 0.50, n=2)
     decor("mb1_vase", "ceramic_vase_04", 3.88, 3.32, FT + 0.50, 0.2)
-    box("mb1_bench", 2.05, 3.25, 1.0, 1.36, FT + 0.34, FT + 0.44, M["velvet_clay"], bevel=0.03)
-    for k, x in enumerate((2.12, 3.18)):
-        box(f"mb1_bench_leg_{k}", x - 0.015, x + 0.015, 1.03, 1.33, FT, FT + 0.34, M["brass"])
-    note(2.05, 3.25, 1.0, 1.36)
-    rug("mb1_rug", 1.15, 4.15, 0.85, 3.05)
+    # the north window is a seat: a walnut box under the sill, a deep cushion running into the reveal, bolsters
+    box("mb1_window_seat", 2.4, 3.93, 0.458, 0.86, FT, FT + 0.40, M["walnut"])
+    slats("mb1_window_seat_front", 2.42, 3.91, 0.86, 0.872, FT + 0.06, FT + 0.38, M["walnut"])
+    box("mb1_window_seat_pad", 2.41, 3.92, 0.40, 0.87, FT + 0.40, FT + 0.50, M["velvet_clay"], bevel=0.03)
+    for k, x in enumerate((2.52, 3.81)):
+        o = cushion(f"mb1_window_seat_bolster_{k}", x, 0.62, FT + 0.5, ("boucle", "velvet_olive")[k], size=0.4)
+        o.rotation_euler.z = math.pi / 2
+    note(2.4, 3.93, 0.458, 0.872)
+    rug("mb1_rug", 1.15, 4.15, 1.05, 3.05)
     wardrobe("mb1_wardrobe_north", 4.85, 0.46, 1.46, "S", fluted=True)
     wardrobe("mb1_wardrobe_east", 5.58, 1.47, 0.82, "W")
     model("mb1_chair", "mid_century_lounge_chair", 1.45, 1.2, yaw=135, height=0.95)
     note(1.05, 1.85, 0.8, 1.6)
     floor_lamp("mb1_floor_lamp", 1.05, 0.68, lean_x=0.1, lean_y=0.1)
     plant("mb1_plant", "potted_plant_01", 4.7, 3.45, 1.2)
-    curtain("curtain_mb1_north_a", 1.9, 2.5, 0.53, 0.53)
-    curtain("curtain_mb1_north_b", 3.85, 4.08, 0.53, 0.53)
+    curtain("curtain_mb1_north_a", 1.9, 2.38, 0.53, 0.53)
+    curtain("curtain_mb1_north_b", 3.95, 4.1, 0.53, 0.53)
     curtain("curtain_mb1_west", 0.9, 0.9, 1.95, 3.1)
     picture("mb1_art", 2.65, 3.571, 1.95, 1.3, 0.5, "N", 8)
 
