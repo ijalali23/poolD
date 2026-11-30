@@ -10,9 +10,15 @@ import urllib.request
 ROOT = os.environ.get("BLUEPRINT_ASSETS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"))
 UA = {"User-Agent": "asset-fetch"}
 API = "https://api.polyhaven.com"
-TEXTURES = ["herringbone_parquet", "marble_01", "wood_floor_deck", "oak_veneer_01", "wool_boucle", "rough_linen",
-            "long_white_tiles", "concrete_floor_02", "grey_roof_tiles_02"]
-MODELS = ["potted_plant_01", "potted_plant_02", "potted_plant_04", "modern_arm_chair_01", "outdoor_table_chair_set_01"]
+TEXTURES = ["herringbone_parquet", "marble_01", "wood_floor_deck", "oak_veneer_01", "rough_linen", "long_white_tiles",
+            "concrete_floor_02",
+            # the interior scheme (interior.py)
+            "natural_walnut_veneer", "interior_tiles", "velour_velvet", "brown_leather", "cotton_jersey",
+            "waffle_pique_cotton"]
+MODELS = ["potted_plant_01", "potted_plant_02", "potted_plant_04", "modern_arm_chair_01", "outdoor_table_chair_set_01",
+          "ceramic_vase_01", "ceramic_vase_02", "ceramic_vase_03", "ceramic_vase_04", "brass_vase_04", "brass_pot_01",
+          "carved_wooden_elephant", "wicker_basket_01", "wooden_bowl_02", "planter_pot_clay",
+          "mid_century_lounge_chair", "wooden_lantern_01", "stone_fire_pit"]
 HDRIS = ["kloofendal_48d_partly_cloudy_puresky", "kloofendal_43d_clear_puresky"]
 
 

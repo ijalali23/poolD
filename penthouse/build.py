@@ -14,10 +14,14 @@ import math
 import os
 import sys
 import time
+import types
 
 import bpy  # isort: skip (the bpy module must load before bmesh and mathutils)
 import bmesh
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import interior  # noqa: E402 (the scheme lives beside this file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = json.load(open(os.path.join(HERE, "plan.json")))
@@ -120,8 +124,9 @@ def principled(name, color, rough=0.5, metal=0.0, emission=None, strength=0.0):
     return m
 
 
-def textured(name, tex, size, rot=0.0, value=1.0, sat=1.0, rough=(1.0, 0.0), normal=1.0):
-    """A Poly Haven texture box-projected in world space, so neighbouring tiles each show a different patch."""
+def textured(name, tex, size, rot=0.0, value=1.0, sat=1.0, rough=(1.0, 0.0), normal=1.0, tint=None):
+    """A Poly Haven texture box-projected in world space, so neighbouring tiles each show a different patch.
+    tint multiplies the (usually desaturated) texture by a colour."""
     m = node_material(name)
     N, L = m.node_tree.nodes, m.node_tree.links
     b = N["Principled BSDF"]
@@ -149,6 +154,13 @@ def textured(name, tex, size, rot=0.0, value=1.0, sat=1.0, rough=(1.0, 0.0), nor
         hs.inputs["Value"].default_value = value
         L.new(col, hs.inputs["Color"])
         col = hs.outputs["Color"]
+    if tint:
+        mul = N.new("ShaderNodeMixRGB")
+        mul.blend_type = "MULTIPLY"
+        mul.inputs["Fac"].default_value = 1.0
+        mul.inputs["Color2"].default_value = (*tint, 1)
+        L.new(col, mul.inputs["Color1"])
+        col = mul.outputs["Color"]
     L.new(col, b.inputs["Base Color"])
     if "rough" in maps:
         ma = N.new("ShaderNodeMath")
@@ -194,17 +206,17 @@ def glass(name, tint=(0.94, 0.97, 0.97)):
 
 LIGHTS_ON = 1.0 if LOOK == "dusk" else 0.5  # day: the room lights at half
 M = {
-    "wall": principled("wall", (0.78, 0.77, 0.75), 0.85),
+    "wall": principled("wall", (0.83, 0.79, 0.72), 0.9),  # warm lime plaster
     "wall_ext": principled("wall_exterior", (0.80, 0.78, 0.74), 0.9),
     "cap": principled("wall_cap", (0.08, 0.08, 0.085), 0.7),
     "concrete": textured("concrete", "concrete_floor_02", 2.0, value=0.9, rough=(1.0, 0.05)),
     "column": principled("column", (0.62, 0.62, 0.60), 0.8),
     "wood": textured("wood_floor", "herringbone_parquet", 2.6, value=1.1, sat=0.8, rough=(0.85, 0.05)),
     "marble": textured("marble", "marble_01", 1.6, value=1.2, sat=0.25, rough=(0.5, 0.02), normal=0.3),
-    "tile": textured("bath_tile", "long_white_tiles", 1.2, rough=(0.6, 0.05)),
+    "tile": textured("bath_terrazzo", "interior_tiles", 1.2, value=1.1, rough=(0.6, 0.05)),
     "deck": textured("deck", "wood_floor_deck", 1.8, rot=math.pi / 2, value=0.95, sat=0.6, rough=(1.0, 0.05)),
     "stone": textured("stone", "concrete_floor_02", 1.6, value=1.25, rough=(0.9, 0.0)),
-    "terrace": principled("terrace_paver", (0.40, 0.385, 0.36), 0.75),
+    "terrace": principled("terrace_paver", (0.50, 0.46, 0.40), 0.8),  # honed sandstone
     "roof": principled("roof_screed", (0.46, 0.46, 0.44), 0.95),
     "oak": textured("oak", "oak_veneer_01", 1.8, value=1.05, sat=0.85, rough=(0.8, 0.1)),
     "linen": textured("linen", "rough_linen", 0.3, value=1.15, sat=0.5, rough=(1.0, 0.1), normal=0.5),
@@ -219,7 +231,7 @@ M = {
     "ceramic": principled("ceramic", (0.9, 0.9, 0.89), 0.08),
     "screen": principled("tv_glass", (0.006, 0.006, 0.007), 0.12),
     "frame": principled("window_frame", (0.09, 0.09, 0.10), 0.45, 0.5),
-    "door": textured("door_leaf", "oak_veneer_01", 1.8, value=0.8, sat=0.9, rough=(0.8, 0.1)),
+    "door": textured("door_leaf", "oak_veneer_01", 0.5, value=0.62, sat=0.9, rough=(0.8, 0.1)),
     "glass": glass("glass"),
     "planter": principled("planter", (0.30, 0.30, 0.29), 0.85),
     "soil": principled("soil", (0.05, 0.04, 0.03), 1.0),
@@ -491,171 +503,7 @@ STAGE[0] = "rails"
 for r in PLAN["rails"]:
     rail(r)
 
-# ---------------------------------------------------------------- furniture
-STAGE[0] = "furniture"
-FT = FLOOR_TOP
-FACE = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}  # plan directions
-
-
-def bed(f):
-    x0, x1, y0, y1 = f["x0"], f["x1"], f["y0"], f["y1"]
-    n = f["room"]
-    hx, hy = FACE[f["head"]]
-    box(f"bed_base_{n}", x0, x1, y0, y1, FT + 0.08, FT + 0.30, M["oak"], bevel=0.01)
-    box(f"mattress_{n}", x0 + 0.03, x1 - 0.03, y0 + 0.03, y1 - 0.03, FT + 0.30, FT + 0.52, M["white"], bevel=0.04)
-    # the duvet covers the foot two thirds; the headboard and pillows sit at the head end
-    if hx:
-        length = x1 - x0
-        head_x = x0 if hx < 0 else x1
-        box(f"headboard_{n}", head_x - 0.03 * hx - 0.03, head_x - 0.03 * hx + 0.03, y0 - 0.05, y1 + 0.05, FT, FT + 1.05, M["boucle"], bevel=0.02)
-        foot0, foot1 = (x0 + 0.33 * length, x1 + 0.02) if hx < 0 else (x0 - 0.02, x1 - 0.33 * length)
-        box(f"duvet_{n}", foot0, foot1, y0 - 0.02, y1 + 0.02, FT + 0.50, FT + 0.58, M["linen"], bevel=0.03)
-        px = x0 + 0.1 if hx < 0 else x1 - 0.5
-        for k, yy in enumerate((y0 + 0.08, (y0 + y1) / 2 + 0.03)):
-            box(f"pillow_{n}_{k}", px, px + 0.4, yy, yy + (y1 - y0) / 2 - 0.11, FT + 0.52, FT + 0.66, M["white"], bevel=0.06)
-        for k, yy in enumerate((y0 - 0.5, y1 + 0.05)):
-            nightstand(f"{n}_{k}", head_x + (0.03 if hx < 0 else -0.48), yy)
-    else:
-        length = y1 - y0
-        head_y = y0 if hy < 0 else y1
-        box(f"headboard_{n}", x0 - 0.05, x1 + 0.05, head_y - 0.03 * hy - 0.03, head_y - 0.03 * hy + 0.03, FT, FT + 1.05, M["boucle"], bevel=0.02)
-        foot0, foot1 = (y0 + 0.33 * length, y1 + 0.02) if hy < 0 else (y0 - 0.02, y1 - 0.33 * length)
-        box(f"duvet_{n}", x0 - 0.02, x1 + 0.02, foot0, foot1, FT + 0.50, FT + 0.58, M["linen"], bevel=0.03)
-        py = y0 + 0.1 if hy < 0 else y1 - 0.5
-        for k, xx in enumerate((x0 + 0.08, (x0 + x1) / 2 + 0.03)):
-            box(f"pillow_{n}_{k}", xx, xx + (x1 - x0) / 2 - 0.11, py, py + 0.4, FT + 0.52, FT + 0.66, M["white"], bevel=0.06)
-        for k, xx in enumerate((x0 - 0.5, x1 + 0.05)):
-            nightstand(f"{n}_{k}", xx, head_y + (0.03 if hy < 0 else -0.48))
-
-
-def nightstand(name, x, y):
-    box(f"nightstand_{name}", x, x + 0.45, y, y + 0.45, FT, FT + 0.45, M["oak"], bevel=0.008)
-    cylinder(f"lamp_base_{name}", x + 0.22, y + 0.22, 0.05, FT + 0.45, FT + 0.62, M["black"])
-    cylinder(f"lamp_shade_{name}", x + 0.22, y + 0.22, 0.11, FT + 0.62, FT + 0.82, M["downlight"])
-
-
-def wardrobe(f):
-    x0, x1, y0, y1 = f["x0"], f["x1"], f["y0"], f["y1"]
-    along_x = x1 - x0 > y1 - y0
-    doors = max(2, round(((x1 - x0) if along_x else (y1 - y0)) / 0.55))
-    box(f"wardrobe_{f['room']}", x0, x1, y0, y1, FT, FT + 2.4, M["cabinet"])
-    for k in range(doors):  # door fronts stand 2 cm proud on the room side, with a shadow gap between
-        if along_x:
-            w = (x1 - x0) / doors
-            front = y0 - 0.02 if f["room"] == "wic" else y1 + 0.0
-            box(f"wardrobe_door_{f['room']}_{k}", x0 + k * w + 0.004, x0 + (k + 1) * w - 0.004, front, front + 0.02, FT + 0.06, FT + 2.39, M["oak"])
-        else:
-            w = (y1 - y0) / doors
-            box(f"wardrobe_door_{f['room']}_{k}", x0 - 0.02, x0, y0 + k * w + 0.004, y0 + (k + 1) * w - 0.004, FT + 0.06, FT + 2.39, M["oak"])
-
-
-def sofa(f, n):
-    x0, x1, y0, y1 = f["x0"], f["x1"], f["y0"], f["y1"]
-    fx, fy = FACE[f["face"]]
-    box(f"sofa_base_{n}", x0, x1, y0, y1, FT + 0.05, FT + 0.26, M["sofa"], bevel=0.03)
-    arm = 0.16
-    if fy:  # runs east-west
-        back0, back1 = (y0, y0 + 0.2) if fy > 0 else (y1 - 0.2, y1)
-        box(f"sofa_back_{n}", x0, x1, back0, back1, FT + 0.26, FT + 0.78, M["sofa"], bevel=0.05)
-        box(f"sofa_arm_a_{n}", x0, x0 + arm, y0, y1, FT + 0.26, FT + 0.60, M["sofa"], bevel=0.05)
-        box(f"sofa_arm_b_{n}", x1 - arm, x1, y0, y1, FT + 0.26, FT + 0.60, M["sofa"], bevel=0.05)
-        seat0, seat1 = (y0 + 0.2, y1) if fy > 0 else (y0, y1 - 0.2)
-        w = (x1 - x0 - 2 * arm) / 3
-        for k in range(3):
-            box(f"sofa_seat_{n}_{k}", x0 + arm + k * w + 0.005, x0 + arm + (k + 1) * w - 0.005, seat0, seat1, FT + 0.26, FT + 0.44, M["sofa"], bevel=0.05)
-        cy = back1 + 0.02 if fy > 0 else back0 - 0.14
-        box(f"sofa_cushion_{n}", x0 + arm + 0.05, x0 + arm + 0.45, cy, cy + 0.12, FT + 0.44, FT + 0.80, M["cushion"], bevel=0.05)
-    else:  # runs north-south
-        back0, back1 = (x0, x0 + 0.2) if fx > 0 else (x1 - 0.2, x1)
-        box(f"sofa_back_{n}", back0, back1, y0, y1, FT + 0.26, FT + 0.78, M["sofa"], bevel=0.05)
-        box(f"sofa_arm_a_{n}", x0, x1, y0, y0 + arm, FT + 0.26, FT + 0.60, M["sofa"], bevel=0.05)
-        box(f"sofa_arm_b_{n}", x0, x1, y1 - arm, y1, FT + 0.26, FT + 0.60, M["sofa"], bevel=0.05)
-        seat0, seat1 = (x0 + 0.2, x1) if fx > 0 else (x0, x1 - 0.2)
-        w = (y1 - y0 - 2 * arm) / 3
-        for k in range(3):
-            box(f"sofa_seat_{n}_{k}", seat0, seat1, y0 + arm + k * w + 0.005, y0 + arm + (k + 1) * w - 0.005, FT + 0.26, FT + 0.44, M["sofa"], bevel=0.05)
-        cx = back1 + 0.02 if fx > 0 else back0 - 0.14
-        box(f"sofa_cushion_{n}", cx, cx + 0.12, y0 + arm + 0.05, y0 + arm + 0.45, FT + 0.44, FT + 0.80, M["cushion"], bevel=0.05)
-
-
-def chair(f, n):
-    x, y = f["at"]
-    fx, fy = FACE[f["face"]]
-    box(f"chair_seat_{n}", x - 0.22, x + 0.22, y - 0.22, y + 0.22, FT + 0.42, FT + 0.48, M["boucle"], bevel=0.02)
-    bx, by = x - fx * 0.21, y - fy * 0.21
-    box(f"chair_back_{n}", bx - (0.22 if fy else 0.02), bx + (0.22 if fy else 0.02), by - (0.22 if fx else 0.02), by + (0.22 if fx else 0.02),
-        FT + 0.48, FT + 0.88, M["boucle"], bevel=0.015)
-    for k, (dx, dy) in enumerate(((-0.19, -0.19), (0.19, -0.19), (-0.19, 0.19), (0.19, 0.19))):
-        box(f"chair_leg_{n}_{k}", x + dx - 0.015, x + dx + 0.015, y + dy - 0.015, y + dy + 0.015, FT, FT + 0.42, M["black"])
-
-
-def table(name, x0, x1, y0, y1, height, top_mat, thick=0.04, inset=0.08):
-    box(f"{name}_top", x0, x1, y0, y1, FT + height - thick, FT + height, top_mat, bevel=0.006)
-    for k, (x, y) in enumerate(((x0 + inset, y0 + inset), (x1 - inset, y0 + inset), (x0 + inset, y1 - inset), (x1 - inset, y1 - inset))):
-        box(f"{name}_leg_{k}", x - 0.025, x + 0.025, y - 0.025, y + 0.025, FT, FT + height - thick, M["black"])
-
-
-def fixtures(room, wc, basin, shower):
-    """Toilet fixtures are not drawn on the plan: a WC, a basin and a shower screen placed where they fit."""
-    n = room
-    x, y = wc
-    box(f"wc_pan_{n}", x - 0.18, x + 0.18, y - 0.26, y + 0.26, FT + 0.05, FT + 0.40, M["ceramic"], bevel=0.05)
-    box(f"wc_seat_{n}", x - 0.19, x + 0.19, y - 0.27, y + 0.27, FT + 0.40, FT + 0.43, M["white"], bevel=0.01)
-    x, y = basin
-    box(f"vanity_{n}", x - 0.3, x + 0.3, y - 0.22, y + 0.22, FT + 0.35, FT + 0.80, M["oak"], bevel=0.005)
-    box(f"basin_{n}", x - 0.24, x + 0.24, y - 0.17, y + 0.17, FT + 0.80, FT + 0.92, M["ceramic"], bevel=0.03)
-    if shower:
-        box(f"shower_glass_{n}", shower[0], shower[1], shower[2], shower[3], FT, FT + 2.0, M["glass"])
-
-
-for n, f in enumerate(PLAN["furniture"]):
-    t = f["type"]
-    if t == "bed":
-        bed(f)
-    elif t == "rug":
-        box(f"rug_{f['room']}", f["x0"], f["x1"], f["y0"], f["y1"], FT, FT + 0.012, M["rug"])
-    elif t == "wardrobe":
-        wardrobe(f)
-    elif t == "sofa":
-        sofa(f, n)
-    elif t == "chair":
-        chair(f, n)
-    elif t == "dining_table":
-        table("dining_table", f["x0"], f["x1"], f["y0"], f["y1"], 0.75, M["oak"])
-    elif t == "coffee_table":
-        box("living_rug", f["x0"] - 0.9, f["x1"] + 0.5, f["y0"] - 0.5, f["y1"] + 0.5, FT, FT + 0.012, M["rug"])
-        table("coffee_table", f["x0"] + 0.1, f["x1"] - 0.1, f["y0"] + 0.25, f["y1"] - 0.25, 0.38, M["marble"], inset=0.06)
-    elif t == "tv_unit":
-        box("tv_unit", f["x0"], f["x1"], f["y0"], f["y1"], FT + 0.12, FT + 0.5, M["oak"], bevel=0.005)
-        box("tv_panel", f["x0"], f["x0"] + 0.03, f["y0"], f["y1"], FT + 0.5, FT + 2.3, M["cabinet"])
-        box("tv", f["x0"] + 0.03, f["x0"] + 0.07, f["tv"][0] - 0.3, f["tv"][1] + 0.3, FT + 0.95, FT + 1.80, M["screen"])
-
-K = PLAN["kitchen"]
-for key in ("counter_north", "counter_east", "island"):
-    c = K[key]
-    box(f"kitchen_{key}_base", c["x0"] + 0.02, c["x1"] - 0.02, c["y0"] + 0.02, c["y1"] - 0.02, FT + 0.1, FT + 0.86, M["cabinet"])
-    box(f"kitchen_{key}_top", c["x0"], c["x1"], c["y0"], c["y1"], FT + 0.86, FT + 0.90, M["marble"], bevel=0.004)
-c = K["counter_north"]
-box("kitchen_uppers", c["x0"], c["x1"], c["y0"], c["y0"] + 0.35, FT + 1.5, FT + 2.3, M["oak"])
-hob, sink = K["hob"], K["sink"]
-box("hob", hob["x0"], hob["x1"], hob["y0"], hob["y1"], FT + 0.90, FT + 0.91, M["screen"])
-for k, (dx, dy) in enumerate(((0.2, 0.14), (0.57, 0.14), (0.2, 0.38), (0.57, 0.38))):
-    cylinder(f"hob_ring_{k}", hob["x0"] + dx, hob["y0"] + dy, 0.08, FT + 0.91, FT + 0.915, M["black"])
-box("sink", sink["x0"], sink["x1"], sink["y0"], sink["y1"], FT + 0.895, FT + 0.905, M["steel"])
-cylinder("tap", sink["x1"] - 0.02, (sink["y0"] + sink["y1"]) / 2, 0.012, FT + 0.90, FT + 1.2, M["steel"])
-isl = K["island"]
-for k in range(3):
-    x = isl["x0"] + 0.5 + k * 0.82
-    cylinder(f"stool_seat_{k}", x, isl["y1"] + 0.3, 0.17, FT + 0.62, FT + 0.67, M["oak"])
-    cylinder(f"stool_leg_{k}", x, isl["y1"] + 0.3, 0.02, FT, FT + 0.62, M["black"])
-
-fixtures("toilet_1", wc=(6.75, 1.0), basin=(6.0, 0.95), shower=(5.68, 7.05, 1.72, 1.73))
-fixtures("toilet_2", wc=(5.92, 6.25), basin=(5.95, 5.1), shower=(6.4, 6.41, 5.7, 6.57))
-fixtures("toilet_3", wc=(12.6, 4.68), basin=(11.3, 5.5), shower=(12.1, 12.11, 4.36, 5.75))
-fixtures("terrace_toilet", wc=(7.6, 18.5), basin=(7.4, 17.3), shower=None)
-
-
-# ---------------------------------------------------------------- terrace and plants
+# ---------------------------------------------------------------- models
 MODEL_CACHE = {}  # Poly Haven key -> (mesh, rest matrix, bounds): copies of one plant share its mesh
 
 
@@ -687,7 +535,7 @@ def load_model(key):
     return MODEL_CACHE[key]
 
 
-def model(name, key, x, y, z=FT, yaw=0.0, height=None):
+def model(name, key, x, y, z=FLOOR_TOP, yaw=0.0, height=None):
     """Stand a Poly Haven model on the floor at a plan point, optionally scaled to a height."""
     mesh, rest, lo, hi = load_model(key)
     o = link(bpy.data.objects.new(name, mesh))
@@ -701,64 +549,12 @@ def model(name, key, x, y, z=FT, yaw=0.0, height=None):
     return o
 
 
-STAGE[0] = "terrace"
-PG = PLAN["pergola"]
-for k, x in enumerate((PG["x0"] + 0.06, PG["x1"] - 0.06)):
-    box(f"pergola_post_{k}", x - 0.06, x + 0.06, PG["y1"] - 0.12, PG["y1"], FT, 2.55, M["black"])
-box("pergola_beam", PG["x0"], PG["x1"], PG["y1"] - 0.12, PG["y1"], 2.55, 2.70, M["black"])
-n_slats = int((PG["x1"] - PG["x0"]) / 0.3)
-for k in range(n_slats + 1):
-    x = PG["x0"] + k * (PG["x1"] - PG["x0"]) / n_slats
-    box(f"pergola_slat_{k:02d}", x - 0.02, x + 0.02, PG["y0"], PG["y1"] + 0.15, 2.70, 2.82, M["oak"])
-PLANTERS = [(13.05, 16.6, 13.45, 21.9), (10.3, 22.75, 13.0, 23.2), (7.15, 19.3, 7.55, 22.4)]
-PLANTS = ["potted_plant_02", "potted_plant_01", "potted_plant_04"]
-count = 0
-for n, (x0, y0, x1, y1) in enumerate(PLANTERS):
-    box(f"planter_{n}", x0, x1, y0, y1, FT, FT + 0.5, M["planter"], bevel=0.01)
-    box(f"planter_soil_{n}", x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, FT + 0.44, FT + 0.47, M["soil"])
-    long_x = x1 - x0 > y1 - y0
-    span = (x1 - x0) if long_x else (y1 - y0)
-    for k in range(int(span / 0.75)):
-        d = 0.4 + k * 0.75
-        px, py = (x0 + d, (y0 + y1) / 2) if long_x else ((x0 + x1) / 2, y0 + d)
-        model(f"plant_{n}_{k}", PLANTS[count % 3], px, py, z=FT + 0.2, yaw=count * 67, height=0.7 + 0.2 * (count % 3))
-        count += 1
-model("terrace_table_set", "outdoor_table_chair_set_01", 10.4, 19.6, yaw=20)
-model("living_plant", "potted_plant_02", 12.55, 9.75, height=1.4)
-model("sitout_plant", "potted_plant_01", 7.5, 0.95, height=0.9)
-model("sitout_chair", "modern_arm_chair_01", 8.5, 1.9, yaw=200)
-model("balcony_plant", "potted_plant_04", 13.75, 14.2, height=0.8)
-
-# ---------------------------------------------------------------- ceiling and room lights (interior shots only)
-STAGE[0] = "ceiling"
-CEILED = [r for r in PLAN["rooms"] if not r.get("open")]
-box("ceiling", FX0, FX1, FY0, 14.79, H, H + 0.15, M["wall"], coll=INTERIOR)
-
-
-def downlight(name, x, y):
-    cylinder(f"downlight_{name}", x, y, 0.05, H - 0.012, H - 0.002, M["downlight"], verts=16, coll=INTERIOR)
-    li = bpy.data.lights.new(f"spot_{name}", "SPOT")
-    li.energy = 190 * LIGHTS_ON
-    li.color = (1.0, 0.84, 0.66)
-    li.spot_size = math.radians(115)
-    li.spot_blend = 0.6
-    li.shadow_soft_size = 0.06
-    lo = bpy.data.objects.new(li.name, li)
-    p = P(x, y)
-    lo.location = (p.x, p.y, H - 0.03)
-    ROOT.objects.link(lo)  # the lamps stay on with the ceiling lifted off for the dollhouse
-
-
-for r in CEILED:
-    w, d = r["x1"] - r["x0"], r["y1"] - r["y0"]
-    if w * d < 2.0:
-        continue
-    nx, ny = max(1, round(w / 2.2)), max(1, round(d / 2.2))
-    for a in range(nx):
-        for b in range(ny):
-            downlight(f"{r['name']}_{a}{b}", r["x0"] + (a + 0.5) * w / nx, r["y0"] + (b + 0.5) * d / ny)
-for k, x in enumerate((3.9, 5.6)):  # the stair lobby's own grid lands in the lift: light the way to the main door
-    downlight(f"main_door_{k}", x, 9.2)
+# ---------------------------------------------------------------- the interior scheme
+FOOTPRINTS = []  # plan rectangles of everything standing on the floor: walk.py keeps its route clear of them
+interior.furnish(types.SimpleNamespace(**globals()))
+with open(os.path.join(HERE, "footprints.json"), "w") as fh:
+    json.dump(FOOTPRINTS, fh)
+    fh.write("\n")
 
 # ---------------------------------------------------------------- the tower below, the ground, the sky
 STAGE[0] = "site"
@@ -809,16 +605,34 @@ else:  # blue hour: a deep blue sky, the rooms and the terrace lit from inside
 # ---------------------------------------------------------------- cameras
 CAMERAS = {  # eye (plan x, plan y, z), target, lens mm, interior (ceiling and room lights on)
     "dollhouse": ((22.5, 27.5, 21.0), (7.6, 10.2, 0.0), 35, False),
-    "living": ((12.55, 9.75, 1.45), (8.6, 14.3, 1.05), 18, True),
+    "top": ((7.25, 7.3, 30.0), (7.25, 7.29, 0.0), -16.6, False),  # a negative lens is an orthographic scale in metres
+    "living": ((8.0, 10.2, 1.4), (12.3, 14.0, 0.9), 16, True),
+    "media": ((12.3, 11.4, 1.4), (7.3, 13.2, 1.0), 18, True),
+    "foyer": ((7.45, 9.2, 1.5), (9.6, 9.3, 1.2), 16, True),
+    "dining": ((9.95, 8.25, 1.4), (7.6, 6.5, 1.0), 16, True),
+    "kitchen": ((9.2, 10.6, 1.5), (12.0, 6.2, 1.0), 18, True),
+    "master1": ((4.7, 1.3, 1.5), (2.2, 3.3, 0.8), 15, True),
+    "master1_wardrobe": ((1.0, 2.6, 1.5), (5.2, 1.0, 1.1), 16, True),
+    "bedroom2": ((4.75, 4.65, 1.5), (2.2, 5.05, 0.8), 15, True),
+    "master2": ((10.05, 3.65, 1.5), (12.5, 1.3, 0.8), 15, True),
+    "master2_dresser": ((10.6, 2.0, 1.5), (12.6, 4.2, 0.9), 16, True),
+    "wardrobe": ((10.3, 4.5, 1.5), (8.8, 5.5, 1.2), 14, True),
+    "bath": ((10.9, 5.05, 1.45), (13.0, 5.4, 1.0), 18, True),
+    "bath1": ((5.85, 2.55, 1.5), (6.8, 1.0, 1.1), 14, True),
+    "passage": ((7.25, 3.72, 1.5), (9.4, 3.95, 1.25), 16, True),
+    "sitout": ((7.4, 2.9, 1.5), (8.6, 0.8, 0.9), 15, True),
     "terrace": ((12.9, 22.2, 1.6), (9.6, 13.2, 1.3), 22, True),
-    "bedroom": ((13.3, 3.95, 1.5), (10.6, 1.2, 0.9), 18, True),
-    "kitchen": ((9.5, 11.2, 1.5), (11.9, 6.4, 1.0), 18, True),
+    "terrace_lounge": ((9.3, 15.3, 1.6), (12.6, 17.6, 0.8), 18, True),
 }
 
 
 def look_from(name, eye, target, lens):
     cam = bpy.data.cameras.new(name)
-    cam.lens = lens
+    if lens < 0:
+        cam.type = "ORTHO"
+        cam.ortho_scale = -lens
+    else:
+        cam.lens = lens
     cam.clip_start, cam.clip_end = 0.05, 2000
     o = bpy.data.objects.new(name, cam)
     ROOT.objects.link(o)

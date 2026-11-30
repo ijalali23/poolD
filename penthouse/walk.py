@@ -44,8 +44,8 @@ ROUTE = [
     ((9.5, 9.95), (11.3, 12.6)),
     ((9.5, 9.95), (9.0, 7.0)),  # turn north, to the dining room
     ((9.6, 8.3), (8.2, 7.2), 0.9),  # past the table
-    ((9.5, 6.4), (7.9, 6.2), 1.0),
-    ((8.3, 6.15), (7.7, 4.6)),
+    ((9.55, 6.6), (9.3, 5.9), 1.0),  # the sideboard
+    ((8.3, 6.57), (7.7, 4.6)),
     ((7.85, 5.6), (7.85, 3.4)),
     ((7.9, 4.3), (9.6, 3.75)),  # the passage, east to bedroom 3
     ((9.0, 3.75), (11.6, 2.6)),
@@ -63,9 +63,9 @@ ROUTE = [
     ((7.58, 2.45), (9.2, 1.2), 1.0),
     ((7.58, 2.9), (7.0, 4.2)),
     ((7.5, 3.85), (5.2, 3.3)),  # the lobby, west to master bedroom 1
-    ((6.5, 3.3), (4.2, 3.0)),
+    ((6.5, 3.4), (4.2, 3.0)),
     ((5.2, 3.15), (2.6, 2.1), 0.9),
-    ((4.3, 2.75), (1.8, 1.9), 0.8),  # the bed
+    ((4.3, 2.75), (2.6, 2.6), 0.8),  # the bed
     ((4.3, 2.75), (3.2, 0.3)),  # the north glazing and its balcony
     ((4.6, 2.4), (6.4, 2.25)),  # toilet 1
     ((5.75, 2.3), (6.75, 1.2), 0.9),
@@ -75,8 +75,8 @@ ROUTE = [
     ((6.35, 3.45), (6.3, 4.6)),
     ((6.4, 4.15), (5.0, 4.35)),  # bedroom 2
     ((5.2, 4.3), (3.0, 4.9), 0.9),
-    ((4.3, 4.4), (2.6, 5.1), 0.8),
-    ((4.3, 4.4), (1.1, 5.2)),  # the west glazing
+    ((4.45, 4.5), (2.6, 5.1), 0.8),
+    ((4.45, 4.5), (1.1, 5.2)),  # the west glazing
     ((5.2, 4.3), (6.9, 4.3)),
     ((6.75, 4.25), (6.75, 5.8)),  # toilet 2
     ((6.75, 4.95), (6.35, 6.2), 0.9),
@@ -84,7 +84,8 @@ ROUTE = [
     ((6.8, 4.3), (8.2, 4.4)),
     ((7.85, 4.5), (7.85, 6.5)),  # back south to the dining room
     ((7.9, 5.9), (8.1, 7.6), 0.8),  # the table
-    ((8.5, 6.15), (10.0, 6.6)),
+    ((8.5, 6.57), (10.0, 6.7)),
+    ((9.5, 6.6), (11.0, 7.0)),
     ((9.6, 7.2), (11.6, 7.2)),
     ((10.9, 7.5), (12.3, 6.2), 1.0),  # the kitchen
     ((11.2, 7.6), (11.4, 9.4), 0.9),  # the island
@@ -96,8 +97,9 @@ ROUTE = [
     ((8.75, 12.3), (8.65, 16.5)),  # the terrace through the glass
     ((8.65, 14.2), (9.2, 17.5)),
     ((8.75, 15.4), (11.0, 19.5), 0.9),  # out onto the terrace
-    ((9.6, 17.2), (12.6, 20.5), 0.8),
-    ((11.9, 17.6), (13.6, 22.5), 1.0),  # the planters and the view
+    ((9.8, 17.0), (12.4, 16.8), 0.7),  # the lounge round the fire bowl
+    ((10.6, 18.4), (12.6, 16.6), 0.7),
+    ((12.0, 19.2), (13.6, 22.5), 1.0),  # the planters and the view
     ((12.2, 20.8), (11.0, 23.5), 1.2),
     ((12.2, 21.2), (9.6, 14.6), 1.5),  # turn back to the house
 ]
@@ -193,14 +195,8 @@ END = len(PATH) - 1
 # ---------------------------------------------------------------- check the route against the plan
 def obstacles():
     solid = [(*w, "wall") for w in WALLS["walls"]] + [(*c, "column") for c in WALLS["columns"]]
-    for name, k in PLAN["kitchen"].items():
-        if name in ("counter_north", "counter_east", "island"):
-            solid.append((k["x0"], k["y0"], k["x1"], k["y1"], name))
-    for f in PLAN["furniture"]:
-        if f["type"] == "chair":
-            solid.append((f["at"][0] - 0.25, f["at"][1] - 0.25, f["at"][0] + 0.25, f["at"][1] + 0.25, "chair"))
-        elif f["type"] != "rug":
-            solid.append((f["x0"], f["y0"], f["x1"], f["y1"], f["type"]))
+    with open(os.path.join(HERE, "footprints.json")) as fh:  # written by build.py from the interior scheme
+        solid += [(*f, "furniture") for f in json.load(fh)]
     return solid
 
 
