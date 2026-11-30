@@ -16,26 +16,11 @@ import json
 import math
 import os
 import sys
-import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-argv = sys.argv[1:]
-FILM_OPTS = {}
-i = 0
-while i < len(argv):
-    key = argv[i].lstrip("-")
-    if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
-        FILM_OPTS[key] = argv[i + 1]
-        i += 2
-    else:
-        FILM_OPTS[key] = True
-        i += 1
+from shared import HERE, build_scene, fit, options, render_frames
 
-# build.py reads its options from sys.argv: build the day scene, no stills
-sys.argv = ["build.py", "--", "--film", "--look", "day", "--res", str(FILM_OPTS.get("res", "640x360")),
-            "--samples", str(FILM_OPTS.get("samples", 12))]
-G = {"__name__": "build", "__file__": os.path.join(HERE, "build.py")}
-exec(compile(open(G["__file__"], encoding="utf-8").read(), G["__file__"], "exec"), G)
+FILM_OPTS = options(sys.argv[1:])
+G = build_scene(FILM_OPTS)
 
 import bpy  # noqa: E402  (loaded by build.py above)
 from mathutils import Vector  # noqa: E402
@@ -305,22 +290,9 @@ with open(os.path.join(OUT, "timeline.json"), "w") as f:
     json.dump(timeline, f, indent=1)
 print(f"film: {END + 1} frames ({(END + 1) / FPS:.1f} s), {len(timeline['landings'])} landings")
 
-FIT = not FILM_OPTS.get("nofit")
 # ---------------------------------------------------------------- fit the machine: for the film only
-# The scanned plants are most of the polygons; at film size a quarter of them reads the same.
-for mesh, _, _, _ in G["MODEL_CACHE"].values() if FIT else []:
-    if len(mesh.polygons) > 50000:
-        carrier = bpy.data.objects.new("decimate_tmp", mesh)
-        ROOT.objects.link(carrier)
-        carrier.modifiers.new("decimate", "DECIMATE").ratio = 0.25
-        light = bpy.data.meshes.new_from_object(carrier.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        bpy.data.objects.remove(carrier, do_unlink=True)
-        for o in bpy.data.objects:
-            if o.data is mesh:
-                o.data = light
-for im in bpy.data.images if FIT else []:  # 2k maps are wasted on a 640 px frame
-    if im.name != "plan_sheet.png" and not im.is_float and max(im.size) > 1024:
-        im.scale(im.size[0] // 2, im.size[1] // 2)
+if not FILM_OPTS.get("nofit"):
+    fit(G, keep_images=("plan_sheet.png",))
 
 if FILM_OPTS.get("stats"):  # what eats the memory: meshes by polygon count, textures by size
     meshes = sorted(((len(o.data.polygons), o.name) for o in bpy.data.objects if o.type == "MESH"), reverse=True)
@@ -335,23 +307,8 @@ if FILM_OPTS.get("stats"):  # what eats the memory: meshes by polygon count, tex
 
 # ---------------------------------------------------------------- render
 scene.frame_start, scene.frame_end = 0, END
-scene.render.use_persistent_data = True
 if FILM_OPTS.get("stills"):
     frames = [int(v) for v in str(FILM_OPTS["stills"]).split(",")]
 else:
     frames = list(range(0, END + 1, int(FILM_OPTS.get("step", 1))))
-budget = float(FILM_OPTS.get("minutes", 1e9)) * 60  # stop cleanly after this long; the next run resumes
-t_start = time.time()
-done = 0
-for frame in frames:
-    path = os.path.join(FRAMES_DIR, f"f{frame:04d}.png")
-    if os.path.exists(path) and os.path.getsize(path) > 0:
-        continue
-    if time.time() - t_start > budget:
-        break
-    scene.frame_set(frame)
-    scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
-    done += 1
-left = sum(1 for f in frames if not os.path.exists(os.path.join(FRAMES_DIR, f"f{f:04d}.png")))
-print(f"rendered {done} frames in {time.time() - t_start:.0f}s, {left} left")
+render_frames(scene, FRAMES_DIR, frames, FILM_OPTS.get("minutes", 1e9))

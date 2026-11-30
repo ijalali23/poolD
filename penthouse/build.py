@@ -44,6 +44,7 @@ while i < len(argv):
 SAMPLES = int(OPTS.get("samples", 32))
 RES = tuple(map(int, str(OPTS.get("res", "960x540")).split("x")))
 LOOK = OPTS.get("look", "day")
+DOOR_OPEN = float(OPTS.get("doors", 78))  # degrees the room doors stand open
 FILM = bool(OPTS.get("film"))  # set by film.py: build only, no stills
 if LOOK not in ("day", "dusk"):
     raise SystemExit("--look must be day or dusk")
@@ -460,7 +461,7 @@ def window(o):
 for o in PLAN["openings"]:
     kind = o["kind"]
     if kind in ("door", "entrance"):
-        door(o, M["door"], angle=20.0 if kind == "entrance" else 78.0)
+        door(o, M["door"], angle=20.0 if kind == "entrance" else DOOR_OPEN)
     elif kind == "glass_door":
         door(o, M["glass"], angle=85.0, glazed=True)
     elif kind in ("window", "glazing", "vent"):
@@ -732,6 +733,22 @@ model("balcony_plant", "potted_plant_04", 13.75, 14.2, height=0.8)
 STAGE[0] = "ceiling"
 CEILED = [r for r in PLAN["rooms"] if not r.get("open")]
 box("ceiling", FX0, FX1, FY0, 14.79, H, H + 0.15, M["wall"], coll=INTERIOR)
+
+
+def downlight(name, x, y):
+    cylinder(f"downlight_{name}", x, y, 0.05, H - 0.012, H - 0.002, M["downlight"], verts=16, coll=INTERIOR)
+    li = bpy.data.lights.new(f"spot_{name}", "SPOT")
+    li.energy = 190 * LIGHTS_ON
+    li.color = (1.0, 0.84, 0.66)
+    li.spot_size = math.radians(115)
+    li.spot_blend = 0.6
+    li.shadow_soft_size = 0.06
+    lo = bpy.data.objects.new(li.name, li)
+    p = P(x, y)
+    lo.location = (p.x, p.y, H - 0.03)
+    ROOT.objects.link(lo)  # the lamps stay on with the ceiling lifted off for the dollhouse
+
+
 for r in CEILED:
     w, d = r["x1"] - r["x0"], r["y1"] - r["y0"]
     if w * d < 2.0:
@@ -739,18 +756,9 @@ for r in CEILED:
     nx, ny = max(1, round(w / 2.2)), max(1, round(d / 2.2))
     for a in range(nx):
         for b in range(ny):
-            x, y = r["x0"] + (a + 0.5) * w / nx, r["y0"] + (b + 0.5) * d / ny
-            cylinder(f"downlight_{r['name']}_{a}{b}", x, y, 0.05, H - 0.012, H - 0.002, M["downlight"], verts=16, coll=INTERIOR)
-            li = bpy.data.lights.new(f"spot_{r['name']}_{a}{b}", "SPOT")
-            li.energy = 190 * LIGHTS_ON
-            li.color = (1.0, 0.84, 0.66)
-            li.spot_size = math.radians(115)
-            li.spot_blend = 0.6
-            li.shadow_soft_size = 0.06
-            lo = bpy.data.objects.new(li.name, li)
-            p = P(x, y)
-            lo.location = (p.x, p.y, H - 0.03)
-            ROOT.objects.link(lo)  # the lamps stay on with the ceiling lifted off for the dollhouse
+            downlight(f"{r['name']}_{a}{b}", r["x0"] + (a + 0.5) * w / nx, r["y0"] + (b + 0.5) * d / ny)
+for k, x in enumerate((3.9, 5.6)):  # the stair lobby's own grid lands in the lift: light the way to the main door
+    downlight(f"main_door_{k}", x, 9.2)
 
 # ---------------------------------------------------------------- the tower below, the ground, the sky
 STAGE[0] = "site"

@@ -19,9 +19,13 @@ python sheet.py day         # contact sheet of the stills -> out/sheet_day.png
 python film.py --res 960x540 --samples 12   # frames -> out/film/, landings -> out/timeline.json (resumes)
 python hud.py               # part counter overlay -> out/silent.mp4
 python score.py             # a sound per landing, music on the wave, -14 LUFS -> out/final.mp4
+python walk.py --check      # the walkthrough route over the plan -> out/walk_route.png, lists any collision
+python walk.py --res 854x480 --samples 8    # frames -> out/walk/ (resumes)
+python walk.py --encode     # room captions -> out/walkthrough.mp4
 ```
 
 `build.py --look day|dusk` switches the whole scene between a bright day and blue hour from the same cameras.
+`walk.py` is one unbroken first-person walk through every room; its route is the `ROUTE` list of stops in plan metres.
 `film.py --stats` lists the meshes by polygon count and the textures by size.
 
 ## Files
