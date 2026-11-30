@@ -49,7 +49,7 @@ SAMPLES = int(OPTS.get("samples", 32))
 RES = tuple(map(int, str(OPTS.get("res", "960x540")).split("x")))
 LOOK = OPTS.get("look", "day")
 DOOR_OPEN = float(OPTS.get("doors", 78))  # degrees the room doors stand open
-KITCHEN = OPTS.get("kitchen", "open")  # the kitchen's glazed screens: open (stacked away) or closed
+KITCHEN = OPTS.get("kitchen", "open")  # the folding glass screen on the kitchen counter: open (stacked away) or closed
 FILM = bool(OPTS.get("film"))  # set by film.py: build only, no stills
 if LOOK not in ("day", "dusk"):
     raise SystemExit("--look must be day or dusk")
@@ -612,7 +612,7 @@ CAMERAS = {  # eye (plan x, plan y, z), target, lens mm, interior (ceiling and r
     "living": ((8.0, 10.2, 1.4), (12.3, 14.0, 0.9), 16, True),
     "media": ((12.3, 11.4, 1.4), (7.3, 13.2, 1.0), 18, True),
     "foyer": ((7.45, 9.2, 1.5), (9.6, 9.3, 1.2), 16, True),
-    "dining": ((9.95, 8.25, 1.4), (7.6, 6.5, 1.0), 16, True),
+    "dining": ((9.95, 8.3, 1.4), (7.4, 6.9, 1.0), 16, True),
     "kitchen": ((9.2, 10.6, 1.5), (12.0, 6.2, 1.0), 18, True),
     "kitchen_inside": ((10.45, 8.45, 1.5), (12.1, 5.9, 1.05), 14, True),
     "kitchen_east": ((10.5, 7.0, 1.5), (13.0, 7.4, 1.0), 15, True),

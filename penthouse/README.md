@@ -25,7 +25,7 @@ python walk.py --encode     # room captions -> out/walkthrough.mp4
 ```
 
 `build.py --look day|dusk` switches the whole scene between a bright day and blue hour from the same cameras.
-`build.py --kitchen closed` draws the kitchen's glass screens shut; they are stacked open by default.
+`build.py --kitchen closed` draws the folding glass screen on the kitchen counter shut; it is stacked open by default.
 The shots `build.py` accepts are the keys of its `CAMERAS` table: one or two views of every room, `dollhouse`, and `top` (a furnished plan).
 `walk.py` is one unbroken first-person walk through every room; its route is the `ROUTE` list of stops in plan metres.
 `film.py --stats` lists the meshes by polygon count and the textures by size.

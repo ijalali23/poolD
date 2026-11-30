@@ -484,47 +484,50 @@ def furnish(b):
 
     # ---- dining: a walnut table with six chairs under bronze mirror and three globe pendants
     for k in range(3):
-        box(f"dining_mirror_{k}", 7.234, 7.242, 6.84 + k * 0.52, 7.32 + k * 0.52, FT + 1.1, FT + 2.35, M["bronze_mirror"])
-        box(f"dining_mirror_trim_{k}", 7.234, 7.246, 6.83 + k * 0.52, 6.84 + k * 0.52, FT + 1.1, FT + 2.35, M["brass"])
-    box("dining_table_top", 7.95, 8.75, 6.85, 8.35, FT + 0.71, FT + 0.75, M["walnut"], bevel=0.012)
-    for k, y in enumerate((7.2, 8.0)):
-        box(f"dining_table_leg_{k}", 8.15, 8.55, y - 0.06, y + 0.06, FT + 0.03, FT + 0.71, M["walnut"])
-        box(f"dining_table_foot_{k}", 8.05, 8.65, y - 0.08, y + 0.08, FT, FT + 0.03, M["brass"])
-    note(7.95, 8.75, 6.85, 8.35)
-    for k, y in enumerate((7.1, 7.6, 8.1)):
-        dining_chair(f"dining_chair_e{k}", 9.0, y, "W")
-        dining_chair(f"dining_chair_w{k}", 7.62, y, "E", seat="velvet_clay" if k == 1 else "velvet_olive")
-        pendant(f"dining_pendant_{k}", 8.35, y, (1.15, 1.35, 1.22)[k], kind="globe", watts=35)
-    decor("dining_vase", "ceramic_vase_01", 8.35, 7.6, FT + 0.75, 0.3)
-    decor("dining_bowl", "wooden_bowl_02", 8.35, 7.2, FT + 0.75, 0.08)
-    credenza("sideboard", 9.24, 5.85, 1.4, "S", d=0.4, height=0.78, top="marble")
-    table_lamp("sideboard_lamp", 8.77, 6.04, FT + 0.78)
-    decor("sideboard_vase", "brass_vase_04", 9.67, 6.02, FT + 0.78, 0.3)
-    decor("sideboard_pot", "ceramic_vase_03", 9.44, 6.08, FT + 0.78, 0.2)
-    picture("dining_art", 9.24, 5.848, 1.6, 1.0, 0.75, "S", 4)
+        box(f"dining_mirror_{k}", 7.234, 7.242, 6.99 + k * 0.48, 7.43 + k * 0.48, FT + 1.1, FT + 2.35, M["bronze_mirror"])
+        box(f"dining_mirror_trim_{k}", 7.234, 7.246, 6.98 + k * 0.48, 6.99 + k * 0.48, FT + 1.1, FT + 2.35, M["brass"])
+    # the table sits clear of the fridge tower so the walk from the living room to the passage stays open
+    tx, ty0, ty1 = 8.23, 7.0, 8.4
+    box("dining_table_top", tx - 0.4, tx + 0.4, ty0, ty1, FT + 0.71, FT + 0.75, M["walnut"], bevel=0.012)
+    for k, y in enumerate((ty0 + 0.33, ty1 - 0.33)):
+        box(f"dining_table_leg_{k}", tx - 0.2, tx + 0.2, y - 0.06, y + 0.06, FT + 0.03, FT + 0.71, M["walnut"])
+        box(f"dining_table_foot_{k}", tx - 0.3, tx + 0.3, y - 0.08, y + 0.08, FT, FT + 0.03, M["brass"])
+    note(tx - 0.4, tx + 0.4, ty0, ty1)
+    for k, y in enumerate((7.22, 7.7, 8.18)):
+        dining_chair(f"dining_chair_e{k}", tx + 0.65, y, "W")
+        dining_chair(f"dining_chair_w{k}", tx - 0.73, y, "E", seat="velvet_clay" if k == 1 else "velvet_olive")
+        pendant(f"dining_pendant_{k}", tx, y, (1.15, 1.35, 1.22)[k], kind="globe", watts=35)
+    decor("dining_vase", "ceramic_vase_01", tx, 7.7, FT + 0.75, 0.3)
+    decor("dining_bowl", "wooden_bowl_02", tx, 7.3, FT + 0.75, 0.08)
+    credenza("sideboard", 8.9, 5.85, 0.7, "S", d=0.4, height=0.78, top="marble")
+    table_lamp("sideboard_lamp", 8.72, 6.04, FT + 0.78)
+    decor("sideboard_vase", "brass_vase_04", 9.08, 6.02, FT + 0.78, 0.3)
+    picture("dining_art", 8.9, 5.848, 1.6, 0.7, 0.75, "S", 4)
 
     # ---- kitchen: olive lacquer below, walnut above, marble tops, zellige splashback, brass over the island
     K = b.PLAN["kitchen"]
     cn, ce, isl, hob, sink = K["counter_north"], K["counter_east"], K["island"], K["hob"], K["sink"]
-    tall = 0.66  # the fridge and oven tower at the west end of the north run
-    box("kitchen_tower", cn["x0"], cn["x0"] + tall, cn["y0"], cn["y1"] + 0.02, FT, FT + 2.35, M["walnut"])
-    box("kitchen_tower_plinth", cn["x0"], cn["x0"] + tall, cn["y1"], cn["y1"] + 0.03, FT, FT + 0.1, M["black"])
-    # the fridge stands in the tower: two steel doors with long handles, the walnut carrying on over it
-    fx0, fx1, fy = cn["x0"] + 0.03, cn["x0"] + tall - 0.03, cn["y1"] + 0.02
+    # the fridge stands outside the kitchen, on the same north wall just left of the kitchen entrance:
+    # a walnut tower with two steel doors and long handles, the walnut carrying on over it
+    tower = (9.36, 10.0, cn["y0"], cn["y1"])
+    box("kitchen_tower", tower[0], tower[1], tower[2], tower[3] + 0.02, FT, FT + 2.35, M["walnut"])
+    box("kitchen_tower_plinth", tower[0], tower[1], tower[3], tower[3] + 0.03, FT, FT + 0.1, M["black"])
+    fx0, fx1, fy = tower[0] + 0.03, tower[1] - 0.03, tower[3] + 0.02
     box("fridge", fx0, fx1, fy - 0.04, fy + 0.035, FT + 0.1, FT + 1.88, M["steel_brushed"], bevel=0.006)
     box("fridge_split", fx0, fx1, fy + 0.035, fy + 0.037, FT + 0.74, FT + 0.75, M["black"])
     for k, (z0, z1) in enumerate(((0.3, 0.68), (0.85, 1.55))):
         box(f"fridge_handle_{k}", fx0 + 0.05, fx0 + 0.07, fy + 0.037, fy + 0.07, FT + z0, FT + z1, M["steel"])
     box("fridge_display", fx1 - 0.2, fx1 - 0.08, fy + 0.035, fy + 0.037, FT + 1.45, FT + 1.53, M["screen"])
-    for key, c in (("north", dict(cn, x0=cn["x0"] + tall)), ("east", ce)):
+    for key, c in (("north", cn), ("east", ce)):
         box(f"kitchen_{key}_base", c["x0"] + 0.02, c["x1"] - 0.02, c["y0"] + 0.02, c["y1"] - 0.02, FT + 0.1, FT + 0.86, M["olive_lacquer"])
         box(f"kitchen_{key}_plinth", c["x0"] + 0.05, c["x1"] - 0.05, c["y0"] + 0.05, c["y1"] - 0.06, FT, FT + 0.1, M["black"])
         box(f"kitchen_{key}_top", c["x0"], c["x1"], c["y0"], c["y1"], FT + 0.86, FT + 0.90, M["marble"], bevel=0.004)
-    box("kitchen_splash_north", cn["x0"] + tall, cn["x1"], cn["y0"], cn["y0"] + 0.012, FT + 0.90, FT + 1.5, M["zellige"])
+    box("kitchen_splash_north", cn["x0"], cn["x1"], cn["y0"], cn["y0"] + 0.012, FT + 0.90, FT + 1.5, M["zellige"])
     box("kitchen_splash_east", ce["x1"] - 0.012, ce["x1"], ce["y0"], ce["y1"], FT + 0.90, FT + 1.05, M["zellige"])
     box("kitchen_uppers", hob["x1"] + 0.02, cn["x1"] - 0.62, cn["y0"], cn["y0"] + 0.35, FT + 1.5, FT + 2.35, M["walnut"])
+    box("kitchen_uppers_west", cn["x0"], hob["x0"] - 0.02, cn["y0"], cn["y0"] + 0.35, FT + 1.5, FT + 2.35, M["walnut"])
     box("kitchen_hood", hob["x0"], hob["x1"], cn["y0"], cn["y0"] + 0.42, FT + 1.62, FT + 2.35, M["black"])
-    box("kitchen_under_glow", cn["x0"] + tall + 0.05, cn["x1"] - 0.67, cn["y0"] + 0.05, cn["y0"] + 0.07, FT + 1.49, FT + 1.5, M["glow"])
+    box("kitchen_under_glow", cn["x0"] + 0.05, cn["x1"] - 0.67, cn["y0"] + 0.05, cn["y0"] + 0.07, FT + 1.49, FT + 1.5, M["glow"])
     # appliances: oven under the hob, microwave in the wall units, dishwasher beside the corner, purifier by the sink
     front = cn["y1"] - 0.02
     box("oven", hob["x0"] + 0.08, hob["x1"] - 0.08, front, front + 0.012, FT + 0.2, FT + 0.8, M["screen"])
@@ -572,7 +575,7 @@ def furnish(b):
     for k, w in enumerate((0.24, 0.3)):  # chopping boards leaning on the splashback
         o = box(f"kitchen_board_{k}", 11.8 + k * 0.05, 11.8 + k * 0.05 + w, 5.875 + k * 0.02, 5.895 + k * 0.02, FT + 0.90, FT + 1.26 + k * 0.06, M["oak"], bevel=0.004)
         o.rotation_euler.x = -0.08
-    for name, c in (("kitchen_tower", (cn["x0"], cn["x0"] + tall, cn["y0"], cn["y1"])), ("kitchen_north", (cn["x0"], cn["x1"], cn["y0"], cn["y1"])),
+    for name, c in (("kitchen_tower", tower), ("kitchen_north", (cn["x0"], cn["x1"], cn["y0"], cn["y1"])),
                     ("kitchen_east", (ce["x0"], ce["x1"], ce["y0"], ce["y1"]))):
         note(*c)
     # the island: a marble waterfall over a fluted walnut front, with a breakfast overhang towards the living room
@@ -588,8 +591,8 @@ def furnish(b):
         pendant(f"island_pendant_{k}", x, (isl["y0"] + isl["y1"]) / 2 + 0.08, 1.15, kind="dome", watts=35)
     decor("island_vase", "ceramic_vase_02", isl["x1"] - 0.35, isl["y0"] + 0.3, FT + 0.90, 0.3)
 
-    # the kitchen closes when wanted: two glazed sliders to the dining room stack on the wall beside the sideboard,
-    # and a folding glazed screen on the island stacks against the east wall
+    # the counter opening to the living room closes when wanted: a folding glazed screen on the island
+    # stacks against the east wall; the walkway from the dining room stays open
     closed = b.KITCHEN == "closed"
     head = b.GLAZING_HEAD
 
@@ -606,18 +609,8 @@ def furnish(b):
                                               ((x0, x1, y0, y0 + f), (x0, x1, y1 - f, y1)))):
             box(f"{name}_stile_{k}", a0, a1, c0, c1, z0, z1, M["frame"])
 
-    line_y0, line_y1 = 6.8, isl["y0"] + 0.01  # the opening to the dining room, along x 10.19
-    box("kitchen_bulkhead_west", 10.0, 10.19, line_y0, line_y1 + 0.05, head, H, M["wall"])
-    box("kitchen_bulkhead_south", 10.19, isl["x1"] + 0.02, line_y1 - 0.01, line_y1 + 0.05, head, H, M["wall"])
-    box("kitchen_post", 10.02, 10.09, line_y1, line_y1 + 0.05, FT, head, M["frame"])
-    glazed("kitchen_sidelight", 10.09, isl["x0"], line_y1 + 0.01, line_y1 + 0.04, FT + 0.01, head)
-    box("kitchen_track", 10.02, 10.09, 5.85, line_y1, head - 0.03, head, M["frame"])
-    leaf = (line_y1 - line_y0) / 2
-    for k, x in enumerate((10.058, 10.022)):
-        y = line_y0 + k * leaf if closed else 5.85 + k * 0.02
-        glazed(f"kitchen_slider_{k}", x, x + 0.03, y, y + leaf, FT + 0.01, head - 0.03)
-    if closed:
-        note(10.02, 10.09, line_y0, line_y1)
+    line_y1 = isl["y0"] + 0.01  # the screen runs along the back edge of the island
+    box("kitchen_bulkhead_south", isl["x0"], isl["x1"] + 0.02, line_y1 - 0.01, line_y1 + 0.05, head, H, M["wall"])
     folds = 4
     fold = (isl["x1"] - isl["x0"]) / folds
     for k in range(folds):
