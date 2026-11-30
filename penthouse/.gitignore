@@ -1,0 +1,6 @@
+assets/
+out/
+__pycache__/
+# the plan is the owner's document and the debug images are derived from it
+plan.pdf
+*.png
